@@ -2648,14 +2648,6 @@ def build_json(wb_values, wb_formulas):
             "mes": {"national": cm["national"]},
             "anio": {"national": ca["national"]},
         }
-    # Afiliación / Productividad: todavía no tenemos fuente de datos
-    for key, titulo in (
-        ("afiliados", "Afiliados SS"),
-        ("productividad", "Productividad BdE"),
-    ):
-        metrics[key] = {"titulo_linea1": titulo,
-                         "mes": {"national": None},
-                         "anio": {"national": None}}
 
     jrc_nivel = build_cno_to_jrc_nivel(CNO_TO_ISCO4)
     jrc_alta_codes = sorted(c for c, n in jrc_nivel.items() if n == "alta")  # CNO, para el resumen

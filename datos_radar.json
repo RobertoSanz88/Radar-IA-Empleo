@@ -17,24 +17,6 @@
       "anio": {
         "national": -5.9
       }
-    },
-    "afiliados": {
-      "titulo_linea1": "Afiliados SS",
-      "mes": {
-        "national": null
-      },
-      "anio": {
-        "national": null
-      }
-    },
-    "productividad": {
-      "titulo_linea1": "Productividad BdE",
-      "mes": {
-        "national": null
-      },
-      "anio": {
-        "national": null
-      }
     }
   },
   "compare_text": {

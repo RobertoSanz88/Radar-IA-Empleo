@@ -327,8 +327,6 @@
     <div class="metric-nav" id="metricNav">
       <button data-metric="contratos" class="on">Contratación SEPE</button>
       <button data-metric="desempleo">Paro SEPE</button>
-      <button data-metric="afiliados">Afiliados SS</button>
-      <button data-metric="productividad">Productividad BdE</button>
     </div>
   </div>
 </header>
@@ -450,7 +448,7 @@
 
 <footer>
   <div class="footer-row">
-    <span>Fuentes: SEPE (contratación, paro registrado y afiliación) · Índices de exposición a la IA: OIT/ILO, JRC y Anthropic</span>
+    <span>Fuentes: SEPE (contratación y paro registrado) · Índices de exposición a la IA: OIT/ILO, JRC y Anthropic</span>
     <span>Datos ilustrativos para el boceto</span>
   </div>
   <div class="footer-brand">
@@ -546,8 +544,8 @@ function buildFromData(data){
 }
 
 /* Desglose (acordeón + 3 cajitas) de la métrica Y del índice de exposición
-   actualmente seleccionados arriba, o null si esa métrica ('Afiliados'/
-   'Productividad', de momento) aún no tiene hojas propias. */
+   actualmente seleccionados arriba, o null si esa métrica no
+   tiene hojas propias. */
 function currentBreakdown(){
   const m = BREAKDOWNS[currentMetric];
   if (!m) return null;

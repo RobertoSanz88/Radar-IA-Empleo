@@ -6,8 +6,7 @@ Imagen del Observatorio: seguir `~/.claude/design/design.md`.
 
 ## Reglas que no se deducen del código
 
-- **Índices de exposición:** OIT, JRC y Anthropic. **Indicadores:** contratación y paro (SEPE); afiliados y productividad
-  están en la página pero aún sin datos.
+- **Índices de exposición:** OIT, JRC y Anthropic. **Indicadores:** solo contratación y paro registrado (SEPE).
 - **`analisis_final.md` es texto revisado a mano.** El paso 1 (`Crear_datos_json_y_borrador_analisis.py`) nunca lo
   toca y no hay que hacerlo tampoco al regenerar datos: si el mes cambia, se escribe uno nuevo a partir de
   `analisis_borrador.md` y se valida con `python comprobar_analisis_final.py` (periodo y cifras con decimal).

@@ -2,7 +2,7 @@
 
 Página estática del Observatorio de las Ocupaciones (SEPE) que cruza la exposición de las ocupaciones (CNO) a la IA
 con la evolución de la contratación y del paro registrado. Fuentes de exposición: OIT, JRC y Anthropic.
-Los indicadores de afiliados y productividad todavía no tienen datos.
+Los indicadores son la contratación y el paro registrado (SEPE).
 
 ## Ficheros
 
