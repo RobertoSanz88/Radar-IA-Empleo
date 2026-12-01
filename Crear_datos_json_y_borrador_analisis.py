@@ -629,45 +629,6 @@ EXPOSURE_TO_TIER = {
 }
 
 # ---------------------------------------------------------------------------
-# 1bis. Índice OCDE — DE PRUEBA. Roberto todavía no tiene las categorías/columna
-#   reales de la OCDE ("aun no los conozco, ya te los diré"). Mientras tanto,
-#   para poder construir y probar de verdad el selector de índice de exposición
-#   (esquema de datos + web), se genera aquí una clasificación ALEATORIA de las
-#   502 ocupaciones en 5 niveles (semilla fija -> mismo reparto cada vez que se
-#   regenera el JSON). SUSTITUIR build_ocde_nivel_ficticio() por la lectura de
-#   la columna/categoría real en cuanto Roberto la facilite.
-# ---------------------------------------------------------------------------
-
-OCDE_TIER_META = [
-    # Reparto pedido: 15 en el nivel 5 (máxima), 50 en el 4, y cada vez más
-    # ocupaciones cuanto menor es el nivel de exposición.
-    ("nivel5", "Nivel 5 de exposición OCDE (ficticio, de prueba)", "#FF5A45", "nivel 5 de la OCDE (ficticio)"),
-    ("nivel4", "Nivel 4 de exposición OCDE (ficticio, de prueba)", "#FF8A4C", "nivel 4 de la OCDE (ficticio)"),
-    ("nivel3", "Nivel 3 de exposición OCDE (ficticio, de prueba)", "#F2B84C", "nivel 3 de la OCDE (ficticio)"),
-    ("nivel2", "Nivel 2 de exposición OCDE (ficticio, de prueba)", "#B9D24C", "nivel 2 de la OCDE (ficticio)"),
-    ("nivel1", "Nivel 1 de exposición OCDE (ficticio, de prueba)", "#33C2A6", "nivel 1 de la OCDE (ficticio)"),
-]
-OCDE_NIVEL_COUNTS = [("nivel5", 15), ("nivel4", 50), ("nivel3", 90), ("nivel2", 140), ("nivel1", 207)]
-OCDE_SEMILLA_FICTICIA = 20261003  # fecha de generación: reparto reproducible, no cambia entre ejecuciones
-
-
-def build_ocde_nivel_ficticio(all_codes):
-    """Reparte aleatoriamente (semilla fija) todas las ocupaciones recibidas
-    entre los 5 niveles ficticios de OCDE_NIVEL_COUNTS. Puramente temporal."""
-    import random
-    codes = sorted(all_codes)
-    rnd = random.Random(OCDE_SEMILLA_FICTICIA)
-    rnd.shuffle(codes)
-    niveles = {}
-    i = 0
-    for nivel_key, n in OCDE_NIVEL_COUNTS:
-        for code in codes[i:i + n]:
-            niveles[code] = nivel_key
-        i += n
-    return niveles
-
-
-# ---------------------------------------------------------------------------
 # 1ter. Correspondencia CNO11 (4 dígitos) -> ISCO/CIUO08 (4 dígitos), para
 #   cuando se implemente JRC (que clasifica a 3 dígitos de ISCO). Todavía NO
 #   se usa en ningún cálculo de este script (JRC sigue inerte en la web) —
@@ -1191,7 +1152,7 @@ CNO_TO_ISCO4 = {
 # ---------------------------------------------------------------------------
 # 1quater. Índice JRC — REAL (del docx que pasó Roberto). Clasifica a 3
 #   dígitos de ISCO, en 3 categorías (Alta/Media/Baja), sin relación con los
-#   6 niveles de la OIT ni los 5 (ficticios) de la OCDE: cada índice tiene su
+#   6 niveles de la OIT: cada índice tiene su
 #   propia estructura, no hay que hacer ninguna correspondencia entre ellas.
 #   Solo "Alta" se despliega (las otras dos, como el resto de niveles no
 #   desplegables de los otros índices, solo muestran su dato agregado).
@@ -1384,7 +1345,7 @@ JRC_ISCO3_NAME_EN = {
 
 # Nombre en ESPAÑOL (CIUO-08, fichero aportado por Roberto) de cada grupo ISCO a
 # 3 dígitos. Se usa para mostrar las filas del desplegable de JRC: a diferencia de
-# la OIT/OCDE (ocupaciones CNO de 4 dígitos), JRC clasifica a 3 dígitos de ISCO,
+# la OIT (ocupaciones CNO de 4 dígitos), JRC clasifica a 3 dígitos de ISCO,
 # así que se agregan TODAS las CNO cuyo ISCO comparte esos 3 dígitos y se muestra
 # una fila por grupo ISCO, no por CNO.
 JRC_ISCO3_NAME = {
@@ -2518,8 +2479,7 @@ def aggregate_by_map(rows, cno_to_key):
     """Generaliza el cálculo de un nivel/tier: agrupa las filas por
     cno_to_key.get(cno) y para cada grupo suma total1/total2 por separado y
     SOLO ENTONCES calcula el % de cambio (nunca media de porcentajes). Vale
-    tanto para los 6 niveles de la OIT como para los 5 niveles ficticios de
-    la OCDE: el método de cálculo es el mismo, solo cambia el mapa."""
+    para cualquier índice: el método de cálculo es el mismo, solo cambia el mapa."""
     sums = {}
     for r in rows:
         key = cno_to_key.get(r["cno"])
@@ -2553,7 +2513,7 @@ def base_of_rows(rows):
 def compute_resumen(rows, codes_set):
     """Resumen sexo/edad (sum-then-ratio) de las filas cuyo CNO está en
     codes_set. Se usa para el nivel superior de CADA índice (10 ocupaciones
-    de máxima en la OIT, 15 del nivel 5 ficticio en la OCDE...)."""
+    de máxima en la OIT...)."""
     sel = [r for r in rows if r["cno"] in codes_set]
     h1, h2 = sum_group(sel, "hombre1", "hombre2")
     m1, m2 = sum_group(sel, "mujer1", "mujer2")
@@ -2688,28 +2648,14 @@ def build_json(wb_values, wb_formulas):
             "mes": {"national": cm["national"]},
             "anio": {"national": ca["national"]},
         }
-    # Afiliación / Uso de IA / Productividad: todavía no tenemos fuente de datos
+    # Afiliación / Productividad: todavía no tenemos fuente de datos
     for key, titulo in (
         ("afiliados", "Afiliados SS"),
-        ("uso_ia", "Uso IA"),
         ("productividad", "Productividad BdE"),
-        ("desempleo_epa", "Desempleo EPA"),
-        ("ocupados_epa", "Ocupados EPA"),
-        ("salarios_bde", "Salarios BdE"),
     ):
         metrics[key] = {"titulo_linea1": titulo,
                          "mes": {"national": None},
                          "anio": {"national": None}}
-
-    # Universo completo de CNO (para el reparto ficticio de la OCDE): unión de
-    # las 4 hojas, excluyendo "ZZZZ" (fila corrupta "Indeterminado").
-    all_codes = set()
-    for c in computed.values():
-        all_codes.update(c["by_cno"].keys())
-    all_codes.discard("ZZZZ")
-    ocde_nivel = build_ocde_nivel_ficticio(all_codes)
-    ocde_codes_por_nivel = {key: sorted(c for c, n in ocde_nivel.items() if n == key)
-                             for key, _ in OCDE_NIVEL_COUNTS}
 
     jrc_nivel = build_cno_to_jrc_nivel(CNO_TO_ISCO4)
     jrc_alta_codes = sorted(c for c, n in jrc_nivel.items() if n == "alta")  # CNO, para el resumen
@@ -2753,23 +2699,6 @@ def build_json(wb_values, wb_formulas):
             })
         oit_resumen = resumen_out_dict(cm["resumen"], ca["resumen"])
 
-        # ---------------- índice OCDE (ficticio, de prueba) ----------------
-        ocde_mes_por_nivel = aggregate_by_map(cm_rows, ocde_nivel)
-        ocde_anio_por_nivel = aggregate_by_map(ca_rows, ocde_nivel)
-        ocde_tiers_out = []
-        for key, label, color, short_label in OCDE_TIER_META:
-            occ_codes = ocde_codes_por_nivel[key] if key in ("nivel5", "nivel4") else None
-            ocde_tiers_out.append({
-                "key": key, "label": label, "color": color, "short_label": short_label,
-                "mes": ocde_mes_por_nivel.get(key), "anio": ocde_anio_por_nivel.get(key),
-                "base": {"mes": bases_by_map(cm_rows, ocde_nivel).get(key), "anio": bases_by_map(ca_rows, ocde_nivel).get(key)},
-                "occupations": occ_codes,
-            })
-        ocde_resumen = resumen_out_dict(
-            compute_resumen(cm_rows, set(ocde_codes_por_nivel["nivel5"])),
-            compute_resumen(ca_rows, set(ocde_codes_por_nivel["nivel5"])),
-        )
-
         # ---------------- índice JRC (real) ----------------
         jrc_mes_por_nivel = aggregate_by_map(cm_rows, jrc_nivel)
         jrc_anio_por_nivel = aggregate_by_map(ca_rows, jrc_nivel)
@@ -2777,7 +2706,7 @@ def build_json(wb_values, wb_formulas):
         for key, label, color, short_label in JRC_TIER_META:
             # "Alta" lista códigos ISCO a 3 dígitos (agregando todas las CNO
             # que caen en cada uno), NO códigos CNO de 4 dígitos: JRC
-            # clasifica a ese nivel de agregación, no al de la OIT/OCDE.
+            # clasifica a ese nivel de agregación, no al de la OIT.
             occ_codes = jrc_alta_cno3 if key == "alta" else None
             jrc_tiers_out.append({
                 "key": key, "label": label, "color": color, "short_label": short_label,
@@ -2808,13 +2737,10 @@ def build_json(wb_values, wb_formulas):
         )
 
         # ---------------- occupations: compartidas entre índices ----------------
-        # Códigos CNO (4 dígitos): los que algún tier expandible de OIT/OCDE
-        # vaya a mostrar (las 48 de la OIT + las 65 del nivel 5/4 ficticio de
-        # OCDE). JRC NO se lista aquí: no hay colisión de claves porque sus
+        # Códigos CNO (4 dígitos): los que algún tier expandible
+        # vaya a mostrar (las de la OIT y las de Anthropic). JRC NO se lista aquí: no hay colisión de claves porque sus
         # códigos son ISCO a 3 dígitos (ver bloque siguiente), nunca CNO de 4.
         needed_codes = ({c for c, _, _ in OCUPACIONES_ORDEN}
-                         | set(ocde_codes_por_nivel["nivel5"])
-                         | set(ocde_codes_por_nivel["nivel4"])
                          | set(anth_codes_por_nivel["muyalta"])
                          | set(anth_codes_por_nivel["alta"]))
         occupations_out = {}
@@ -2864,7 +2790,6 @@ def build_json(wb_values, wb_formulas):
             "occupations": occupations_out,
             "indices": {
                 "oit": {"tiers": oit_tiers_out, "resumen": oit_resumen},
-                "ocde": {"tiers": ocde_tiers_out, "resumen": ocde_resumen},
                 "jrc": {"tiers": jrc_tiers_out, "resumen": jrc_resumen},
                 "anthropic": {"tiers": anth_tiers_out, "resumen": anth_resumen},
             },
@@ -3433,7 +3358,6 @@ def borrador(data):
         L += [f"## {ix}", f"### {sub}", ""]
         for p in pars:
             L += [p, ""]
-    L += ["## ocde", "", "<!-- OCDE: en pruebas, sin análisis -->", ""]
     L += ["---", "", "# FICHA DE HECHOS (apoyo para revisar; el parser ignora estas secciones)", ""]
     for ix in ("oit", "jrc", "anthropic"):
         L += [f"## hechos-{ix}", "", _ficha(data, ix, dobles)]
@@ -3493,14 +3417,10 @@ def main():
           f"año={data['metrics']['contratos']['anio']['national']}")
     print(f"  OIT Gradiente 4 contratos:  mes={tier_val('contratos','oit','maxima','mes')}  "
           f"año={tier_val('contratos','oit','maxima','anio')}")
-    print(f"  OCDE Nivel 5 contratos (ficticio): mes={tier_val('contratos','ocde','nivel5','mes')}  "
-          f"año={tier_val('contratos','ocde','nivel5','anio')}")
     print(f"  Total nacional desempleo: mes={data['metrics']['desempleo']['mes']['national']}  "
           f"año={data['metrics']['desempleo']['anio']['national']}")
     print(f"  OIT Gradiente 4 desempleo:  mes={tier_val('desempleo','oit','maxima','mes')}  "
           f"año={tier_val('desempleo','oit','maxima','anio')}")
-    print(f"  OCDE Nivel 5 desempleo (ficticio): mes={tier_val('desempleo','ocde','nivel5','mes')}  "
-          f"año={tier_val('desempleo','ocde','nivel5','anio')}")
     print(f"  Anthropic muy alta contratos: mes={tier_val('contratos','anthropic','muyalta','mes')}  "
           f"año={tier_val('contratos','anthropic','muyalta','anio')}  | desempleo: "
           f"mes={tier_val('desempleo','anthropic','muyalta','mes')}  año={tier_val('desempleo','anthropic','muyalta','anio')}")

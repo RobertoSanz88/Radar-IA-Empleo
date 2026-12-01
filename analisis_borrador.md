@@ -46,10 +46,6 @@ Por edad, el paro sube más entre los menores de 30 (+11,2%), seguidos de los de
 
 En la exposición alta según Anthropic (índice 0,20–0,30; 28 ocupaciones), la variación interanual es del +2,2% en contratación (total nacional: +5,1%) y del -1,7% en paro (total: -1,7%). Reúnen las dos señales negativas a la vez 6 de ellas; destacan **Analistas y diseñadores de software y multimedia n.c.o.p.** (contratación -4,3%, de 348 a 333 contratos; paro +17,7%), que aparece con esta doble señal en los tres índices; **Analistas de redes informáticas** (contratación -24,6%, de 236 a 178 contratos; paro +29,3%), que también la tiene en la OIT; **Escritores** (contratación -15,6%, de 128 a 108 contratos; paro +2,1%), que también la tiene en la OIT. Otras 3 comparten esa combinación.
 
-## ocde
-
-<!-- OCDE: en pruebas, sin análisis -->
-
 ---
 
 # FICHA DE HECHOS (apoyo para revisar; el parser ignora estas secciones)

@@ -32,7 +32,3 @@ El paro sube sobre todo entre los menores de 30 (+11,2%) y los de 30 a 45 años 
 Conviene leer el total con cautela: **Teleoperadores** explica por sí sola el 57% de los contratos perdidos por el grupo (1.705 de 3.012).
 
 En la exposición alta según Anthropic (índice 0,20–0,30; 28 ocupaciones), la contratación crece menos que el total (+2,2%, frente al +5,1%) y el paro se mueve igual que él (-1,7%). Aun así, seis ocupaciones suman las dos señales negativas; destacan **Analistas de redes informáticas** (contratación -24,6%; paro +29,3%) y **Analistas y diseñadores de software y multimedia n.c.o.p.** (contratación -4,3%; paro +17,7%), presente en los tres índices.
-
-## ocde
-
-<!-- OCDE: en pruebas, sin análisis -->

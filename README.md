@@ -2,7 +2,7 @@
 
 Página estática del Observatorio de las Ocupaciones (SEPE) que cruza la exposición de las ocupaciones (CNO) a la IA
 con la evolución de la contratación y del paro registrado. Fuentes de exposición: OIT, JRC y Anthropic.
-La columna OCDE es **ficticia** y solo sirve para probar la maqueta.
+Los indicadores de afiliados y productividad todavía no tienen datos.
 
 ## Ficheros
 

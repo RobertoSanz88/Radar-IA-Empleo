@@ -286,14 +286,6 @@
   .analysis-text + .analysis-text{margin-top:14px;}
   .analysis-text b{color:var(--ink);font-weight:700;}
 
-  .teaser{
-    border:1px dashed var(--gris-claro);border-radius:10px;padding:22px 24px;background:#fff;
-    display:flex;justify-content:space-between;align-items:center;color:var(--ink-dim);
-    margin-top:40px;
-  }
-  .teaser strong{color:var(--ink);font-weight:600;}
-  .tag{font-size:11px;border:1px solid var(--gris-claro);border-radius:999px;padding:4px 10px;color:var(--ink-dim);}
-
   footer{padding:28px 48px 36px;background:#fff;border-top:1px solid var(--line);color:var(--ink-dim);font-size:12.5px;display:flex;flex-direction:column;gap:24px;}
   .footer-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
   .footer-brand{
@@ -337,12 +329,6 @@
       <button data-metric="desempleo">Paro SEPE</button>
       <button data-metric="afiliados">Afiliados SS</button>
       <button data-metric="productividad">Productividad BdE</button>
-    </div>
-    <div class="metric-nav" id="metricNav2">
-      <button data-metric="uso_ia">Uso IA</button>
-      <button data-metric="desempleo_epa">Desempleo EPA</button>
-      <button data-metric="ocupados_epa">Ocupados EPA</button>
-      <button data-metric="salarios_bde">Salarios BdE</button>
     </div>
   </div>
 </header>
@@ -388,7 +374,6 @@
       <div class="kicker">Ocupaciones expuestas a la IA, según:</div>
       <div class="exposure-nav" id="exposureNav">
         <button data-exposure="oit" class="on">OIT</button>
-        <button data-exposure="ocde">OCDE</button>
         <button data-exposure="jrc">JRC</button>
         <button data-exposure="anthropic">Anthropic</button>
       </div>
@@ -457,16 +442,7 @@
 
       <div id="analysisJrc" style="display:none;"></div>
 
-      <div id="analysisOcde" style="display:none;"></div>
       <div id="analysisAnthropic" style="display:none;"></div>
-    </div>
-
-    <div class="teaser">
-      <div>
-        <strong>Trabajadores en ocupaciones expuestas</strong><br>
-        Próxima incorporación: evolución del volumen de personas empleadas en estas ocupaciones, mes a mes.
-      </div>
-      <div class="tag">Próximamente</div>
     </div>
   </section>
 
@@ -474,7 +450,7 @@
 
 <footer>
   <div class="footer-row">
-    <span>Fuentes: SEPE (contratación, paro registrado y afiliación) · Índices de exposición a la IA: OIT/ILO, JRC y Anthropic (OCDE, en pruebas)</span>
+    <span>Fuentes: SEPE (contratación, paro registrado y afiliación) · Índices de exposición a la IA: OIT/ILO, JRC y Anthropic</span>
     <span>Datos ilustrativos para el boceto</span>
   </div>
   <div class="footer-brand">
@@ -510,7 +486,7 @@ let METRICS, COMPARE_TEXT, CNAE_SECTIONS, BREAKDOWNS;
 let ANALISIS = {};   // textos del Análisis por índice: {oit:{subtitulo, parrafos[]}, ...}
 let currentMetric = 'contratos';
 let currentPeriod = 'mes';
-let currentExposure = 'oit'; // 'oit' | 'ocde' | 'jrc' | 'anthropic'
+let currentExposure = 'oit'; // 'oit' | 'jrc' | 'anthropic'
 let expanded = {};
 let breakdownMode = 'none'; // 'none' | 'sexo' | 'edad' | 'cnae'
 
@@ -571,7 +547,7 @@ function buildFromData(data){
 
 /* Desglose (acordeón + 3 cajitas) de la métrica Y del índice de exposición
    actualmente seleccionados arriba, o null si esa métrica ('Afiliados'/
-   'Uso de IA'/'Productividad', de momento) aún no tiene hojas propias. */
+   'Productividad', de momento) aún no tiene hojas propias. */
 function currentBreakdown(){
   const m = BREAKDOWNS[currentMetric];
   if (!m) return null;
@@ -596,7 +572,7 @@ function renderHero(){
   const national = METRICS[currentMetric][currentPeriod].national;
   const bd = currentBreakdown();
   // El titular siempre es el nivel superior (más expuesto) del índice activo:
-  // Gradiente 4 en la OIT, Nivel 5 en la OCDE (ficticio)... El primer tier de
+  // Gradiente 4 en la OIT... El primer tier de
   // la lista es siempre ese, en cualquier índice.
   const topTier = (bd && bd.tiers && bd.tiers.length) ? bd.tiers[0] : null;
   const value = topTier ? topTier[currentPeriod] : null;
@@ -624,11 +600,11 @@ function renderHero(){
 }
 
 /* La caja "Análisis" pinta los textos de analisis_final.md (formato Markdown
-   mínimo: "## oit|jrc|anthropic|ocde", "### subtítulo", párrafos separados por
+   mínimo: "## oit|jrc|anthropic", "### subtítulo", párrafos separados por
    línea en blanco y **negrita**). Los textos no están en este HTML: se redactan
    y revisan fuera (analisis_borrador.md -> analisis_final.md). */
 function parseAnalisisMd(md){
-  const CLAVES = ['oit','ocde','jrc','anthropic'];
+  const CLAVES = ['oit','jrc','anthropic'];
   const out = {};
   md = md.replace(/<!--[\s\S]*?-->/g, '');
   let clave = null, bloque = [];
@@ -655,7 +631,7 @@ function mdInline(t){
           .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
 }
 function renderAnalysisBox(){
-  const ids = { oit:'analysisOit', jrc:'analysisJrc', ocde:'analysisOcde', anthropic:'analysisAnthropic' };
+  const ids = { oit:'analysisOit', jrc:'analysisJrc', anthropic:'analysisAnthropic' };
   for (const k in ids){
     const el = document.getElementById(ids[k]);
     const a = ANALISIS[k];
@@ -669,8 +645,8 @@ function renderAnalysisBox(){
 
 /* ---------- render accordion ---------- */
 function tierHeaderValueHTML(tier, genericValue, resumen, topTierKey){
-  // Solo el nivel superior del índice activo (Gradiente 4 en la OIT, Nivel 5
-  // en la OCDE...) tiene desglose propio (resumen). El resto de niveles y
+  // Solo el nivel superior del índice activo (p. ej. Gradiente 4 en la OIT)
+  // tiene desglose propio (resumen). El resto de niveles y
   // Total nacional siempre muestran su dato único, sea cual sea el switch.
   if (tier.key !== topTierKey || breakdownMode === 'none'){
     return `<span class="tier-value ${dirClass(genericValue)}">${fmt(genericValue)}</span>`;
@@ -886,13 +862,12 @@ function onMetricNavClick(e){
   const btn = e.target.closest('button');
   if (!btn) return;
   currentMetric = btn.dataset.metric;
-  document.querySelectorAll('#metricNav button, #metricNav2 button').forEach(b => b.classList.toggle('on', b === btn));
+  document.querySelectorAll('#metricNav button').forEach(b => b.classList.toggle('on', b === btn));
   renderHero();
   renderTierList();
   renderSummaryCards();
 }
 document.getElementById('metricNav').addEventListener('click', onMetricNavClick);
-document.getElementById('metricNav2').addEventListener('click', onMetricNavClick);
 
 document.getElementById('periodToggle').addEventListener('click', (e) => {
   const btn = e.target.closest('button');

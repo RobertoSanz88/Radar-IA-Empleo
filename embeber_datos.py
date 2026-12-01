@@ -29,7 +29,7 @@ import os
 import re
 import sys
 
-CLAVES = ("oit", "ocde", "jrc", "anthropic")
+CLAVES = ("oit", "jrc", "anthropic")
 
 
 # ---------------------------------------------------------------------------
