@@ -142,7 +142,7 @@
   .toggle-explain b{color:var(--ink);font-weight:600;}
 
   /* ---- main ---- */
-  main{padding:48px 48px 80px;max-width:1180px;margin:0 auto;}
+  main{padding:20px 48px 80px;max-width:1180px;margin:0 auto;}
   section{margin-bottom:56px;}
   .section-head{margin-bottom:20px;}
   .section-title{font-size:24px;font-weight:600;color:var(--verde);line-height:1.3;}
@@ -178,7 +178,7 @@
   /* ---- accordion ---- */
   .tier-list{display:flex;flex-direction:column;gap:8px;}
   /* ---- pestañas Datos / Gráfico ---- */
-  .vista-tabs{display:grid;grid-template-columns:1fr 1fr;margin-top:22px;}
+  .vista-tabs{display:grid;grid-template-columns:1fr 1fr;}
   .vista-tabs button{font-family:var(--font);font-size:30px;font-weight:600;line-height:1.25;padding:14px;cursor:pointer;background:none;border:none;border-top:4px solid transparent;border-radius:0;color:var(--verde);}
   .vista-tabs button.on{background:#fff;border-top-color:var(--verde);}
   .vista-box{background:#fff;padding:14px;}
@@ -413,14 +413,12 @@
 <main>
 
   <section>
-    <div class="section-head">
-      <div class="section-note" id="sectionNote">Variación interanual de contratación en ocupaciones de exposición máxima</div>
-    </div>
     <div class="vista-tabs" id="vistaTabs">
       <button type="button" data-vista="datos" class="on" aria-pressed="true">Datos</button>
       <button type="button" data-vista="grafico" aria-pressed="false">Gráfico</button>
     </div>
     <div class="vista-box">
+    <div class="section-note" id="sectionNote" style="margin:0 0 12px;">Variación interanual de contratación en ocupaciones de exposición máxima</div>
     <div class="breakdown-grid" id="breakdownGrid">
       <div class="panel" data-breakdown="edad">
         <div class="bd-head">
