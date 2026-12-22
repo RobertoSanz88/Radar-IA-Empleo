@@ -28,8 +28,7 @@ Qué hace:
        - El resumen (Cajas_Resumen) de sexo/edad agregado de las 10
          ocupaciones de máxima exposición
   3. Multiplica todo x100 al escribir el JSON (el Excel lo tiene en tanto por uno).
-  4. Actividades económicas (CNAE): de momento vacío, como se ha pedido.
-  5. (Opcional, --enriquecido) escribe también un Excel tipo
+  4. (Opcional, --enriquecido) escribe también un Excel tipo
      "Datos_radar_SEPE_final" con 7 filas nuevas (Gran total + 6 niveles)
      y fórmulas reales de Excel, solo para auditar a ojo. El JSON nunca
      se construye releyendo esas fórmulas (una fórmula recién escrita con
@@ -2253,20 +2252,6 @@ def aggregate_occ_block(rows):
     )
 
 
-CNAE_SECTIONS = [
-    ["A", "Agricultura, ganadería y pesca"], ["B", "Industrias extractivas"],
-    ["C", "Industria manufacturera"], ["D", "Energía eléctrica y gas"],
-    ["E", "Agua y residuos"], ["F", "Construcción"],
-    ["G", "Comercio y reparación de vehículos"], ["H", "Transporte y almacenamiento"],
-    ["I", "Hostelería"], ["J", "Información y comunicaciones"],
-    ["K", "Actividades financieras y de seguros"], ["L", "Actividades inmobiliarias"],
-    ["M", "Actividades profesionales y técnicas"], ["N", "Actividades administrativas y auxiliares"],
-    ["O", "Administración pública y defensa"], ["P", "Educación"],
-    ["Q", "Actividades sanitarias y sociales"], ["R", "Actividades artísticas y recreativas"],
-    ["S", "Otros servicios"], ["T", "Actividades de los hogares"],
-    ["U", "Organismos extraterritoriales"],
-]
-
 MAXIMA_CODES = {c for c, _, t in OCUPACIONES_ORDEN if t == "maxima"}
 SIGNIFICATIVA_CODES = {c for c, _, t in OCUPACIONES_ORDEN if t == "significativa"}
 
@@ -2539,7 +2524,6 @@ def resumen_out_dict(resumen_mes, resumen_anio):
             {"label": "Hombres", "mes": resumen_mes["sexo"]["hombres"], "anio": resumen_anio["sexo"]["hombres"]},
             {"label": "Mujeres", "mes": resumen_mes["sexo"]["mujeres"], "anio": resumen_anio["sexo"]["mujeres"]},
         ],
-        "actividad_economica": [],  # pendiente: se deja vacío de momento
     }
 
 
@@ -2753,7 +2737,6 @@ def build_json(wb_values, wb_formulas):
                 "sexo": {"mes": [bm["hombres"], bm["mujeres"]], "anio": [ba["hombres"], ba["mujeres"]]},
                 "edad": {"mes": [bm["menos30"], bm["entre3045"], bm["mas45"]],
                          "anio": [ba["menos30"], ba["entre3045"], ba["mas45"]]},
-                "cnae": {"mes": [None] * 21, "anio": [None] * 21},
             }
 
         # Grupos CNO (3 dígitos) de "Alta" en JRC: una fila por grupo (o por parte
@@ -2773,7 +2756,6 @@ def build_json(wb_values, wb_formulas):
                 "sexo": {"mes": [bm["hombres"], bm["mujeres"]], "anio": [ba["hombres"], ba["mujeres"]]},
                 "edad": {"mes": [bm["menos30"], bm["entre3045"], bm["mas45"]],
                          "anio": [ba["menos30"], ba["entre3045"], ba["mas45"]]},
-                "cnae": {"mes": [None] * 21, "anio": [None] * 21},
             }
 
         breakdowns[metric] = {
@@ -2791,7 +2773,6 @@ def build_json(wb_values, wb_formulas):
         "metrics": metrics,
         "compare_text": compare_text,
         "breakdowns": breakdowns,
-        "cnae_sections": CNAE_SECTIONS,
     }, computed
 
 

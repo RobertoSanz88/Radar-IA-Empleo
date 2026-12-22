@@ -152,7 +152,7 @@
     background:var(--bg-panel);border:1px solid var(--line);border-radius:10px;
     padding:24px;
   }
-  .breakdown-grid{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:16px;}
+  .breakdown-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
   .breakdown-grid .panel{min-width:0;}
   .panel.bd-active{border-color:var(--verde);box-shadow:inset 0 0 0 1px var(--verde);}
   .bd-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
@@ -188,9 +188,8 @@
   .sc-grupos .sc-dim{grid-column:2;font-size:13px;color:var(--ink-dim);}
   .sc-grupos .sc-opciones{grid-column:3;display:flex;flex-wrap:wrap;gap:8px;}
   .sc-grupos .sc-todos{grid-column:1;grid-row:1;}
-  .sc-grupos button,.sc-grupos select{font-family:var(--font);font-size:13px;padding:6px 16px;cursor:pointer;background:#fff;border:1px solid #D3D3D3;border-radius:999px;color:var(--ink-dim);}
-  .sc-grupos button.on,.sc-grupos select.on{background:var(--verde-20);border-color:var(--verde);color:var(--ink);font-weight:600;}
-  .sc-grupos select:disabled{cursor:default;opacity:.6;}
+  .sc-grupos button{font-family:var(--font);font-size:13px;padding:6px 16px;cursor:pointer;background:#fff;border:1px solid #D3D3D3;border-radius:999px;color:var(--ink-dim);}
+  .sc-grupos button.on{background:var(--verde-20);border-color:var(--verde);color:var(--ink);font-weight:600;}
   .sc-scroll{overflow-x:auto;}
   #scatter{display:block;width:100%;min-width:820px;font-family:var(--font);}
   #scatter text{font-size:10.5px;fill:var(--ink);}
@@ -265,20 +264,6 @@
   .tier-body table.occ-table .v.up{background:var(--pos-soft);box-shadow:inset 3px 0 0 var(--pos);}
   .tier-body table.occ-table .v.neutral{background:transparent;color:var(--ink-dim);}
 
-  /* actividad económica: cabecera Y columna de ocupación fijas, con su propio scroll horizontal */
-  .cnae-hint{font-size:11.5px;color:var(--ink-dim);padding:10px 18px 0;}
-  .cnae-wrap{ max-height:380px; overflow:auto; }
-  .cnae-wrap table.occ-table{ width:max-content; min-width:100%; }
-  .cnae-wrap table.occ-table th, .cnae-wrap table.occ-table td{
-    text-align:center; padding:8px 10px; font-size:11px; min-width:46px;
-  }
-  .cnae-wrap table.occ-table th.name-col, .cnae-wrap table.occ-table td.name-col{
-    position:sticky; left:0; z-index:1; background:var(--bg-panel);
-    text-align:left; min-width:220px; max-width:220px; padding:9px 18px;
-  }
-  .cnae-wrap table.occ-table thead th.name-col{ z-index:3; background:var(--bg); }
-  .cnae-wrap table.occ-table .v{ padding:1px 6px; font-size:10.5px; }
-
   .tier-row.national{margin-top:6px;border-top:1px dashed var(--gris-claro);border-style:dashed;border-color:var(--gris-claro);}
   .tier-row.national .tier-head{cursor:default;}
   .tier-row.national .tier-head:hover{background:none;}
@@ -319,7 +304,6 @@
     .lockup{gap:28px;}
     .breakdown-grid{grid-template-columns:1fr;}
     .tier-body table.occ-table td.name-col, .tier-body table.occ-table th.name-col{max-width:150px;}
-    .cnae-wrap table.occ-table td.name-col, .cnae-wrap table.occ-table th.name-col{min-width:150px;max-width:150px;}
     .metric-cards .mc-value{font-size:36px;}
     .radar-wrap{display:none;}
   }
@@ -434,13 +418,6 @@
         </div>
         <div id="bdRowsSexo"></div>
       </div>
-      <div class="panel" data-breakdown="cnae">
-        <div class="bd-head">
-          <div class="bd-title">Por actividad económica</div>
-          <button class="mini-switch" data-breakdown="cnae" aria-label="Desglosar ocupaciones por actividad económica"></button>
-        </div>
-        <div id="bdRowsCnae"></div>
-      </div>
     </div>
 
     <div class="section-note" id="breakdownHint" style="margin-top:14px;">Activa uno de los switches para desglosar por esa categoría las ocupaciones de los niveles de mayor exposición.</div>
@@ -499,14 +476,14 @@ const EMBEDDED_DATA = {"metrics": {"contratos": {"titulo_linea1": "Personas cont
 const EMBEDDED_ANALISIS_MD = "<!-- periodo: Septiembre 2026 vs Septiembre 2025 -->\n\n## oit\n### Las ocupaciones más expuestas a la IA contratan un 7,2% menos, mientras el total nacional sube un 5,1%\n\nEn septiembre, las 11 ocupaciones de máxima exposición de la OIT registran una variación interanual del -7,2% en contratación (total nacional: +5,1%), más de 12 puntos por debajo, y del -4,1% en paro (total: -1,7%).\n\nDos de ellas suman las dos señales negativas a la vez, menos contratación y más paro: **Analistas, programadores y diseñadores web y multimedia** (contratación -19,4%; paro +11,6%), la única que lo hace en los tres índices, y **Analistas financieros** (contratación -17,0%; paro +7,0%), que también aparece así en el JRC.\n\nLa mayor caída de contratación es la de **Operadores de telemarketing** (-27,8%, de 2.000 a 1.444 contratos), aunque allí el paro también baja (-5,3%).\n\nConviene leer el paro con cautela: **Empleados administrativos sin tareas de atención al público n.c.o.p.** concentra el 89% del paro del grupo (-4,6%), así que el resultado conjunto depende sobre todo de ella.\n\nEn el Gradiente 3 de la OIT (37 ocupaciones) la contratación apenas cede (-1,0%), pero el paro sube (+2,2%, frente al -1,7% del total). Ocho ocupaciones suman las dos señales negativas; destacan **Diseñadores y administradores de bases de datos** (contratación -8,4%; paro +21,6%) y **Especialistas en contabilidad** (contratación -23,0%; paro +3,2%).\n\n## jrc\n### En alta exposición del JRC la contratación apenas se mueve (-0,2%), pero el paro sube un 1,0%\n\nEn septiembre, los 40 grupos de alta exposición del JRC (ocupaciones CNO a 3 dígitos) registran una variación interanual del -0,2% en contratación (total nacional: +5,1%) y del +1,0% en paro (total: -1,7%).\n\nTres grupos suman las dos señales negativas a la vez: **Analistas y diseñadores de software y multimedia** (contratación -11,1%; paro +18,2%), el único que lo hace en los tres índices; **Especialistas en organización y administración** (contratación -12,6%; paro +3,3%), que también aparece así en Anthropic; y **Especialistas en finanzas** (contratación -19,9%; paro +5,8%), que también en la OIT.\n\n## anthropic\n### En exposición muy alta según Anthropic, la contratación cae un 9,9% y el paro sube un 5,4%\n\nEn septiembre, las 20 ocupaciones de exposición muy alta según Anthropic (índice ≥ 0,30) registran una variación interanual del -9,9% en contratación (total nacional: +5,1%) y del +5,4% en paro (total: -1,7%).\n\nOcho de ellas suman las dos señales negativas a la vez. Destacan **Analistas, programadores y diseñadores web y multimedia** (contratación -19,4%; paro +11,6%), presente en los tres índices; **Analistas de sistemas** (contratación -10,8%; paro +28,9%), que también aparece así en el JRC; y **Programadores informáticos** (contratación -16,5%; paro +19,7%), la de mayor número de personas afectadas. Otras cinco comparten esa combinación.\n\nEl paro sube sobre todo entre los menores de 30 (+11,2%) y los de 30 a 45 años (+10,0%), y apenas entre los mayores de 45 (+1,1%).\n\nConviene leer el total con cautela: **Teleoperadores** explica por sí sola el 57% de los contratos perdidos por el grupo (1.705 de 3.012).\n\nEn la exposición alta según Anthropic (índice 0,20–0,30; 28 ocupaciones), la contratación crece menos que el total (+2,2%, frente al +5,1%) y el paro se mueve igual que él (-1,7%). Aun así, seis ocupaciones suman las dos señales negativas; destacan **Analistas de redes informáticas** (contratación -24,6%; paro +29,3%) y **Analistas y diseñadores de software y multimedia n.c.o.p.** (contratación -4,3%; paro +17,7%), presente en los tres índices.\n";
 // <<EMBED-CABECERA-FIN>>
 
-let METRICS, COMPARE_TEXT, CNAE_SECTIONS, BREAKDOWNS;
+let METRICS, COMPARE_TEXT, BREAKDOWNS;
 let ANALISIS = {};   // textos del Análisis por índice: {oit:{subtitulo, parrafos[]}, ...}
 let currentMetric = 'contratos';
 let currentPeriod = 'mes';
 let currentExposure = 'oit'; // 'oit' | 'jrc' | 'anthropic'
 let expanded = {};
-let breakdownMode = 'none'; // 'none' | 'sexo' | 'edad' | 'cnae'
-let scatterFiltro = null;   // selector del gráfico: null = todos; {dim:'sexo'|'edad'|'cnae', i}
+let breakdownMode = 'none'; // 'none' | 'sexo' | 'edad'
+let scatterFiltro = null;   // selector del gráfico: null = todos; {dim:'sexo'|'edad', i}
 let scatterPrevio = new Map(); // posición anterior de cada punto, para animar el desplazamiento
 
 // <<EMBED-INIT-INICIO>>
@@ -534,7 +511,6 @@ async function init(){
 
 function buildFromData(data){
   METRICS = data.metrics;
-  CNAE_SECTIONS = data.cnae_sections;
   COMPARE_TEXT = data.compare_text;
 
   BREAKDOWNS = {};
@@ -662,11 +638,6 @@ function tierHeaderValueHTML(tier, genericValue, resumen, topTierKey){
   if (tier.key !== topTierKey || breakdownMode === 'none'){
     return `<span class="tier-value ${dirClass(genericValue)}">${fmt(genericValue)}</span>`;
   }
-  if (breakdownMode === 'cnae'){
-    // Solo tenemos 3 de las 21 secciones seleccionadas a mano: no hay un dato
-    // representativo del nivel completo, así que se deja vacío.
-    return '';
-  }
   const abbr = breakdownMode === 'edad' ? ['< 30', '30–45', '> 45'] : ['H', 'M'];
   const items = (breakdownMode === 'edad' ? resumen.edad : resumen.sexo) || [];
   return `<div class="tier-mini-split" style="grid-template-columns:repeat(${items.length},1fr)">${
@@ -688,10 +659,7 @@ function renderScatter(){
   const paro = new Map((tierDe('desempleo')?.occ || []).map(o => [o.code, o]));
   // selectores propios del gráfico (independientes de los interruptores de la vista de datos)
   const nombres = { sexo:['Hombres', 'Mujeres'], edad:['Menos de 30', '30–45', 'Más de 45'] };
-  const hayActividad = [tier?.occ || [], [...paro.values()]]
-    .every(lista => lista.some(o => o.cnae?.[currentPeriod]?.some(Number.isFinite)));
-  if (scatterFiltro?.dim === 'cnae' && !hayActividad) scatterFiltro = null;
-  pintarSelectores(nombres, hayActividad);
+  pintarSelectores(nombres);
 
   const cifra = (o, f) => !o ? undefined : !f ? o[currentPeriod] : o[f.dim]?.[currentPeriod]?.[f.i];
   const puntosDe = f => (tier?.occ || [])
@@ -774,21 +742,16 @@ function renderScatter(){
   });
 }
 
-function pintarSelectores(nombres, hayActividad){
+function pintarSelectores(nombres){
   const es = (dim, i) => scatterFiltro?.dim === dim && scatterFiltro.i === i;
   const boton = (dim, i, texto, activo, clase = '') =>
     `<button type="button" class="${clase}${activo ? ' on' : ''}" data-dim="${dim}" data-i="${i}" aria-pressed="${activo}">${texto}</button>`;
   const fila = (titulo, dim) => `<span class="sc-dim">${titulo}</span><div class="sc-opciones">${
     nombres[dim].map((n, i) => boton(dim, i, n, es(dim, i))).join('')}</div>`;
-  const sectores = hayActividad
-    ? '<option value="">Elegir sector</option>' + CNAE_SECTIONS.map(([, nombre], i) =>
-        `<option value="${i}"${es('cnae', i) ? ' selected' : ''}>${nombre}</option>`).join('')
-    : '<option value="">Sin datos todavía</option>';
   document.getElementById('scatterGrupos').innerHTML =
     boton('', 0, 'Todos', !scatterFiltro, 'sc-todos') +
     fila('Sexo', 'sexo') +
-    fila('Edad', 'edad') +
-    `<span class="sc-dim">Actividad económica</span><div class="sc-opciones"><select aria-label="Actividad económica" class="${scatterFiltro?.dim === 'cnae' ? 'on' : ''}"${hayActividad ? '' : ' disabled'}>${sectores}</select></div>`;
+    fila('Edad', 'edad');
 }
 
 /* Línea sobre el gráfico: qué se está viendo y la cifra conjunta del grupo elegido */
@@ -797,10 +760,9 @@ function notaGrafico(tier, nombres){
   const conjunto = metrica => {
     const idx = BREAKDOWNS[metrica]?.indices[currentExposure];
     if (!f) return idx?.tiers[0]?.[currentPeriod];
-    const clave = f.dim === 'cnae' ? 'actividad_economica' : f.dim;
-    return idx?.resumen?.[clave]?.[f.i]?.[currentPeriod];
+    return idx?.resumen?.[f.dim]?.[f.i]?.[currentPeriod];
   };
-  const grupo = !f ? '' : ` · ${f.dim === 'cnae' ? CNAE_SECTIONS[f.i][1] : nombres[f.dim][f.i]}`;
+  const grupo = !f ? '' : ` · ${nombres[f.dim][f.i]}`;
   return `Ocupaciones de ${tier.label}${grupo} · conjunto: contratación ${fmt(conjunto('contratos'))}, paro ${fmt(conjunto('desempleo'))} · ${COMPARE_TEXT[currentPeriod] || ''} · escala ampliada cerca del cero · pasa el ratón por un punto para ver sus cifras`;
 }
 
@@ -893,7 +855,6 @@ function renderOccList(tier){
   const sorted = sortedByValue(tier.occ, currentPeriod);
   if (breakdownMode === 'sexo') return renderSplitTable(sorted, ['Hombres', 'Mujeres'], 'sexo');
   if (breakdownMode === 'edad') return renderSplitTable(sorted, ['< 30', '30–45', '> 45'], 'edad');
-  if (breakdownMode === 'cnae') return renderCnaeTable(sorted);
   return renderBaseTable(sorted);
 }
 
@@ -933,26 +894,6 @@ function renderSplitTable(occ, labels, key){
   </table>`;
 }
 
-/* CNAE: cabecera fija arriba y columna de ocupación fija a la izquierda; scroll horizontal propio para ver A...U.
-   Una sección sin dato (ocupación no presente en esa actividad) sale como celda vacía, no como "—". */
-function renderCnaeTable(occ){
-  const headerCells = CNAE_SECTIONS.map(([letter, full]) => `<th title="${full}">${letter}</th>`).join('');
-  const rows = occ.map(o => {
-    const vals = o.cnae[currentPeriod];
-    const cells = vals.map(v =>
-      (v === null || v === undefined) ? '<td></td>' : `<td><span class="v ${dirClass(v)}">${fmt(v)}</span></td>`
-    ).join('');
-    return `<tr><td class="name-col" title="${o.name}">${occName(o.code, o.name)}</td>${cells}</tr>`;
-  }).join('');
-  return `<div class="cnae-hint">Desliza horizontalmente para ver el resto de secciones, de la A a la U →</div>
-  <div class="cnae-wrap">
-    <table class="occ-table">
-      <thead><tr><th class="name-col">Ocupación</th>${headerCells}</tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-  </div>`;
-}
-
 /* ---------- tarjetas "Quién está más expuesto" ----------
    Los valores vienen ya calculados en el Excel (hoja Cajas_Resumen) — la página
    NO hace ninguna media aquí, porque una media simple de ocupaciones no pondera
@@ -981,7 +922,6 @@ function renderSummaryCards(){
   const resumen = bd ? bd.resumen : {};
   renderResumenCard('bdRowsEdad', resumen.edad);
   renderResumenCard('bdRowsSexo', resumen.sexo);
-  renderResumenCard('bdRowsCnae', resumen.actividad_economica);
 }
 
 /* ---------- eventos ---------- */
@@ -1030,11 +970,6 @@ document.getElementById('scatterGrupos').addEventListener('click', (e) => {
   scatterFiltro = btn.dataset.dim ? { dim:btn.dataset.dim, i:Number(btn.dataset.i) } : null;
   renderScatter();
 });
-document.getElementById('scatterGrupos').addEventListener('change', (e) => {
-  scatterFiltro = e.target.value === '' ? null : { dim:'cnae', i:Number(e.target.value) };
-  renderScatter();
-});
-
 document.getElementById('periodToggle').addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
