@@ -179,7 +179,19 @@
   .bd-bar > span.pos{background:var(--pos);}
 
   /* ---- accordion ---- */
-  .tier-list{display:flex;flex-direction:column;gap:8px;margin-top:22px;}
+  .tier-list{display:flex;flex-direction:column;gap:8px;}
+  /* ---- pestañas Datos / Gráfico ---- */
+  .vista-tabs{display:grid;grid-template-columns:1fr 1fr;margin-top:22px;}
+  .vista-tabs button{font-family:var(--font);font-size:18px;padding:14px;cursor:pointer;background:none;border:none;border-top:4px solid transparent;border-radius:0;color:var(--ink-dim);}
+  .vista-tabs button.on{background:#fff;border-top-color:var(--verde);color:var(--ink);font-weight:600;}
+  .vista-box{background:#fff;padding:14px;}
+  .vista-box [hidden]{display:none;}
+  .sc-note{font-size:13px;color:var(--ink-dim);margin-bottom:8px;}
+  .sc-scroll{overflow-x:auto;}
+  #scatter{display:block;width:100%;min-width:820px;font-family:var(--font);}
+  #scatter text{font-size:10.5px;fill:var(--ink);}
+  #scatter text.sc-axis{font-size:13px;fill:var(--ink-dim);}
+  #scatter text.sc-tick{font-size:10px;fill:var(--ink-dim);}
   .tier-row{
     background:var(--bg-panel);border:1px solid var(--line);border-radius:9px;
     overflow:hidden;
@@ -429,8 +441,18 @@
 
     <div class="section-note" id="breakdownHint" style="margin-top:14px;">Activa uno de los switches para desglosar por esa categoría las ocupaciones de los niveles de mayor exposición.</div>
 
-    <div class="tier-list" id="tierList">
-      <!-- generado por JS -->
+    <div class="vista-tabs" id="vistaTabs">
+      <button type="button" data-vista="datos" class="on" aria-pressed="true">Datos</button>
+      <button type="button" data-vista="grafico" aria-pressed="false">Gráfico</button>
+    </div>
+    <div class="vista-box">
+      <div class="tier-list" id="tierList">
+        <!-- generado por JS -->
+      </div>
+      <div id="vistaGrafico" hidden>
+        <div class="sc-note" id="scatterNote"></div>
+        <div class="sc-scroll"><svg id="scatter" viewBox="0 0 1060 660" role="img" aria-label="Variación del paro frente a la variación de la contratación por ocupación"></svg></div>
+      </div>
     </div>
 
     <div class="analysis-box">
@@ -665,7 +687,102 @@ function tierHeaderValueHTML(tier, genericValue, resumen, topTierKey){
   }</div>`;
 }
 
+/* ---------- gráfico paro (horizontal) / contratación (vertical) ---------- */
+function renderScatter(){
+  if (document.getElementById('vistaGrafico').hidden) return; // oculto no se pueden medir las etiquetas
+  const svg = document.getElementById('scatter');
+  const note = document.getElementById('scatterNote');
+  svg.textContent = '';
+  const tierDe = m => BREAKDOWNS[m]?.indices[currentExposure]?.tiers[0];
+  const tier = tierDe('contratos');
+  const paro = new Map((tierDe('desempleo')?.occ || []).map(o => [o.code, o]));
+  const datos = (tier?.occ || [])
+    .map(o => ({ code:o.code, name:o.name, x:paro.get(o.code)?.[currentPeriod], y:o[currentPeriod] }))
+    .filter(d => Number.isFinite(d.x) && Number.isFinite(d.y));
+  if (!datos.length){ note.textContent = 'Sin datos para el gráfico.'; return; }
+  note.textContent = `Ocupaciones de ${tier.label} · ${COMPARE_TEXT[currentPeriod] || ''} · escala ampliada cerca del cero · pasa el ratón por un punto para ver sus cifras`;
+
+  const L = 10, R = 1050, T = 28, B = 632, cx = (L+R)/2, cy = (T+B)/2;
+  const el = (tag, attrs, text, parent = svg) => {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    parent.appendChild(e);
+    return e;
+  };
+  const tope = k => Math.max(5, Math.ceil(Math.max(...datos.map(d => Math.abs(d[k]))) * 1.35 / 5) * 5);
+  const maxX = tope('x'), maxY = tope('y');
+
+  el('rect', { x:cx, y:cy, width:R-cx, height:B-cy, style:'fill:var(--neg-soft)' });
+  el('rect', { x:L, y:T, width:cx-L, height:cy-T, style:'fill:var(--pos-soft)' });
+  el('rect', { x:L, y:T, width:R-L, height:B-T, fill:'none', stroke:'#D3D3D3' });
+  el('line', { x1:L, x2:R, y1:cy, y2:cy, stroke:'#9A9A9A' });
+  el('line', { x1:cx, x2:cx, y1:T, y2:B, stroke:'#9A9A9A' });
+  const eje = (x, y, t, anchor = 'start') => el('text', { x, y, class:'sc-axis', 'text-anchor':anchor }, t);
+  eje(L+8, T+18, 'Baja el paro, sube la contratación');
+  eje(R-8, T+18, 'Sube el paro, sube la contratación', 'end');
+  eje(L+8, B-8, 'Baja el paro, baja la contratación');
+  eje(R-8, B-8, 'Sube el paro, baja la contratación', 'end');
+  eje(L, T-10, `↑ Variación de la contratación (de −${maxY}% a +${maxY}%)`);
+  eje(R, B+20, `Variación del paro (de −${maxX}% a +${maxX}%) →`, 'end');
+
+  // escala de raíz cuadrada: separa las variaciones pequeñas para que un valor extremo no apelotone el resto
+  const escala = (v, max) => Math.sign(v) * Math.sqrt(Math.abs(v) / max);
+  const posX = v => cx + escala(v, maxX)*(R-cx);
+  const posY = v => cy - escala(v, maxY)*(cy-T);
+  [5, 10, 25, 50, 100].forEach(m => [-m, m].forEach(v => {
+    const marca = `${v > 0 ? '+' : '\u2212'}${m}%`;
+    if (m < maxX * .9) el('text', { x:posX(v), y:cy+12, class:'sc-tick', 'text-anchor':'middle' }, marca);
+    if (m < maxY * .9) el('text', { x:cx+4, y:posY(v)+3, class:'sc-tick' }, marca);
+  }));
+
+  const puntos = datos.map(d => ({ ...d, px: posX(d.x), py: posY(d.y) }));
+  const ocupado = puntos.map(p => [p.px-5, p.py-5, p.px+5, p.py+5]);
+  svg.querySelectorAll('text.sc-tick, text.sc-axis').forEach(t => { const b = t.getBBox(); ocupado.push([b.x, b.y, b.x+b.width, b.y+b.height]); });
+  const choque = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  const lineas = el('g', {});
+  puntos.forEach(p => {
+    const color = (p.x > 0 && p.y < 0) ? 'var(--neg)' : (p.x <= 0 && p.y >= 0) ? 'var(--pos)' : '#777';
+    const c = el('circle', { cx:p.px, cy:p.py, r:4.5, style:`fill:${color}` });
+    el('title', {}, `${p.code} ${p.name} · paro ${fmt(p.x)} · contratación ${fmt(p.y)}`, c);
+  });
+  // etiqueta: el primer hueco libre alrededor del punto, cada vez más lejos
+  puntos.forEach(p => {
+    const corto = p.name.length > 38 ? p.name.slice(0, 37).trim() + '…' : p.name;
+    const t = el('text', {}, corto);
+    el('title', {}, `${p.code} ${p.name} · paro ${fmt(p.x)} · contratación ${fmt(p.y)}`, t);
+    const w = t.getComputedTextLength();
+    const caja = ([x, y]) => [x, y-6, x+w, y+6];
+    const libre = c => { const b = caja(c); return b[0] >= L+2 && b[2] <= R-2 && b[1] > T+24 && b[3] < B-22 && !ocupado.some(o => choque(b, o)); };
+    let hueco = null;
+    for (let n = 0; n <= 20 && !hueco; n++){
+      for (const dy of (n ? [-12*n, 12*n] : [0])){
+        hueco = [[p.px+8, p.py+dy], [p.px-8-w, p.py+dy], [p.px-w/2, p.py+dy + (dy > 0 ? 11 : -11)]].find(libre);
+        if (hueco) break;
+      }
+    }
+    const [x, y] = hueco || [p.px+8, p.py];
+    t.setAttribute('x', x);
+    t.setAttribute('y', y+4);
+    ocupado.push(caja([x, y]));
+    if (Math.abs(y - p.py) > 18) el('line', { x1:p.px, y1:p.py, x2:x+w/2, y2:y + (y < p.py ? 6 : -6), stroke:'#9A9A9A', 'stroke-width':.6 }, undefined, lineas);
+  });
+}
+
+function setVista(vista){
+  const grafico = vista === 'grafico';
+  document.getElementById('tierList').hidden = grafico;
+  document.getElementById('breakdownHint').hidden = grafico;
+  document.getElementById('vistaGrafico').hidden = !grafico;
+  document.querySelectorAll('#vistaTabs button').forEach(b => {
+    b.classList.toggle('on', b.dataset.vista === vista);
+    b.setAttribute('aria-pressed', b.dataset.vista === vista);
+  });
+  renderScatter();
+}
+
 function renderTierList(){
+  renderScatter();
   const wrap = document.getElementById('tierList');
   wrap.innerHTML = '';
 
@@ -852,6 +969,7 @@ document.getElementById('breakdownGrid').addEventListener('click', (e) => {
   const btn = e.target.closest('.mini-switch');
   if (!btn) return;
   const key = btn.dataset.breakdown;
+  setVista('datos'); // los desgloses solo existen en la vista de datos
   breakdownMode = (breakdownMode === key) ? 'none' : key;
   document.querySelectorAll('.mini-switch').forEach(b => b.classList.toggle('on', b.dataset.breakdown === breakdownMode));
   document.querySelectorAll('.breakdown-grid .panel').forEach(p => p.classList.toggle('bd-active', p.dataset.breakdown === breakdownMode));
@@ -867,6 +985,11 @@ function onMetricNavClick(e){
   renderSummaryCards();
 }
 document.getElementById('metricNav').addEventListener('click', onMetricNavClick);
+
+document.getElementById('vistaTabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (btn) setVista(btn.dataset.vista);
+});
 
 document.getElementById('periodToggle').addEventListener('click', (e) => {
   const btn = e.target.closest('button');
