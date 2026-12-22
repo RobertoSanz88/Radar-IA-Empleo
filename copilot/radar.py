@@ -3,7 +3,8 @@
 radar.py -- punto de entrada de la habilidad de Copilot del Radar IA-Empleo.
 No calcula nada: valida el Excel y llama a los scripts del Radar.
 
-    python radar.py borrador  datos_radar.xlsx --mes "noviembre 2026" [--salida DIR]
+    python radar.py borrador  datos_radar.xlsx --mes "noviembre 2026" [--salida DIR] [--clasificaciones XLSX]
+    python radar.py clasificaciones datos_radar.xlsx [--salida DIR] [--clasificaciones XLSX]
     python radar.py comprobar analisis_final.md [--salida DIR]
     python radar.py final     analisis_final.md [--salida DIR] [--aceptar-avisos]
 
@@ -43,7 +44,41 @@ def ejecutar(script, *args, cwd):
     return r.returncode
 
 
-def validar_excel(excel, mes):
+def cargar_clasificacion(args, excel):
+    """-> (ruta del Excel de clasificaciones o None, clasificación que se va a usar)."""
+    import clasificaciones
+    import Crear_datos_json_y_borrador_analisis as radar
+
+    junto = excel.parent / clasificaciones.ARCHIVO
+    ruta = Path(args.clasificaciones).resolve() if args.clasificaciones else (junto if junto.exists() else None)
+    clasif = radar.clasificacion_original()
+    if ruta is None:
+        return None, clasif
+    if not ruta.exists():
+        parar(f"No encuentro {ruta}")
+    try:
+        clasif, cambios = clasificaciones.leer(ruta, clasif)
+        radar.validar_tramos(clasif)
+    except SystemExit as e:
+        parar(str(e))
+    return ruta, clasif
+
+
+def exportar_clasificaciones(args, salida):
+    import clasificaciones
+    import Crear_datos_json_y_borrador_analisis as radar
+
+    excel = Path(args.fichero).resolve()
+    if not excel.exists():
+        parar(f"No encuentro {excel}")
+    _, clasif = cargar_clasificacion(args, excel)
+    destino = salida / clasificaciones.ARCHIVO
+    n = clasificaciones.exportar(destino, clasif, radar.nombres_cno(excel))
+    print(f"CLASIFICACIONES ({n} ocupaciones): {destino}")
+    return 0
+
+
+def validar_excel(excel, mes, clasif):
     """Comprueba pestañas, periodo y códigos antes de calcular nada. -> lista de avisos."""
     import openpyxl
     import Crear_datos_json_y_borrador_analisis as radar
@@ -77,11 +112,11 @@ def validar_excel(excel, mes):
     if len(anuales) != 1:
         parar(f"Las dos pestañas anuales no traen los mismos años: {sorted(anuales)}.")
 
-    nuevos = sorted(codigos - set(radar.OIT_EXPOSURE_V3))
+    nuevos = sorted(codigos - set(clasif["oit"]))
     if nuevos:
         avisos.append(f"{len(nuevos)} códigos CNO sin nivel de exposición (no entran en los niveles): "
                       + ", ".join(nuevos[:15]))
-    faltan = sorted({c for c, _, _ in radar.OCUPACIONES_ORDEN} - codigos)
+    faltan = sorted({c for c, v in clasif["oit"].items() if v in ("Gradient 4", "Gradient 3")} - codigos)
     if faltan:
         avisos.append("Faltan en el Excel ocupaciones de exposición máxima o significativa: " + ", ".join(faltan))
     a1, a2 = next(iter(anuales))
@@ -102,8 +137,10 @@ def borrador(args, salida):
         parar(f"No encuentro {excel}")
     if not args.mes:
         parar("Falta --mes (por ejemplo, --mes \"noviembre 2026\").")
-    avisos = validar_excel(excel, args.mes)
-    if ejecutar("Crear_datos_json_y_borrador_analisis.py", excel, salida / "datos_radar.json", cwd=salida):
+    ruta_clasif, clasif = cargar_clasificacion(args, excel)
+    avisos = validar_excel(excel, args.mes, clasif)
+    extra = ("--clasificaciones", ruta_clasif) if ruta_clasif else ()
+    if ejecutar("Crear_datos_json_y_borrador_analisis.py", excel, salida / "datos_radar.json", *extra, cwd=salida):
         parar("El script de datos ha fallado (mensaje de arriba).")
     for a in avisos:
         print("AVISO:", a)
@@ -153,15 +190,18 @@ def final(args, salida):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser()
-    p.add_argument("orden", choices=("borrador", "comprobar", "final"))
+    p.add_argument("orden", choices=("borrador", "comprobar", "final", "clasificaciones"))
     p.add_argument("fichero")
     p.add_argument("--mes")
+    p.add_argument("--clasificaciones")
     p.add_argument("--salida", default="salida_radar")
     p.add_argument("--aceptar-avisos", action="store_true")
     args = p.parse_args()
     salida = Path(args.salida).resolve()
     salida.mkdir(parents=True, exist_ok=True)
-    sys.exit({"borrador": borrador, "comprobar": comprobar, "final": final}[args.orden](args, salida))
+    ordenes = {"borrador": borrador, "comprobar": comprobar, "final": final,
+               "clasificaciones": exportar_clasificaciones}
+    sys.exit(ordenes[args.orden](args, salida))
 
 
 if __name__ == "__main__":

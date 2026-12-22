@@ -7,6 +7,9 @@ Imagen del Observatorio: seguir `~/.claude/design/design.md`.
 ## Reglas que no se deducen del código
 
 - **Índices de exposición:** OIT, JRC y Anthropic. **Indicadores:** solo contratación y paro registrado (SEPE).
+- **Clasificaciones de exposición:** las originales son los diccionarios del script; `clasificaciones.xlsx`
+  (opcional, junto a `datos_radar.xlsx`) las sustituye. Las listas de ocupaciones de cada tramo salen de la
+  clasificación en uso, no de listas fijas (`OCUPACIONES_ORDEN` solo da orden y nombre).
 - **`analisis_final.md` es texto revisado a mano.** El paso 1 (`Crear_datos_json_y_borrador_analisis.py`) nunca lo
   toca y no hay que hacerlo tampoco al regenerar datos: si el mes cambia, se escribe uno nuevo a partir de
   `analisis_borrador.md` y se valida con `python comprobar_analisis_final.py` (periodo y cifras con decimal).

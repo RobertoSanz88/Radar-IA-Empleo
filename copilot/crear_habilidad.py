@@ -9,6 +9,7 @@ CONTENIDO = {
     "SKILL.md": AQUI / "SKILL.md",
     "scripts/radar.py": AQUI / "radar.py",
     "scripts/Crear_datos_json_y_borrador_analisis.py": RAIZ / "Crear_datos_json_y_borrador_analisis.py",
+    "scripts/clasificaciones.py": RAIZ / "clasificaciones.py",
     "scripts/comprobar_analisis_final.py": RAIZ / "comprobar_analisis_final.py",
     "scripts/embeber_datos.py": RAIZ / "embeber_datos.py",
     "plantilla/radar-ia-empleo-produccion.html": RAIZ / "radar-ia-empleo-produccion.html",

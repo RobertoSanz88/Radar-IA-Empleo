@@ -10,6 +10,7 @@ echo ==========================================================================
 echo.
 echo   Este script usa el fichero:
 echo       "datos_radar.xlsx"       (el Excel mensual del SEPE)
+echo       "clasificaciones.xlsx"   (opcional: si está, sustituye las de OIT, JRC y Anthropic)
 echo.
 echo   y genera dos ficheros en esta carpeta:
 echo       datos_radar.json        las cifras que carga la Web

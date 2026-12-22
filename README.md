@@ -10,6 +10,7 @@ Los indicadores son la contratación y el paro registrado (SEPE).
 |---|---|
 | `radar-ia-empleo-produccion.html` | La página. Carga `datos_radar.json` y `analisis_final.md` (necesita servidor web). |
 | `radar-ia-empleo-embebido.html` | La misma página con datos y análisis incrustados; se abre con doble clic. |
+| `clasificaciones.py` | Crea y lee el Excel de clasificaciones de exposición (OIT, JRC, Anthropic). |
 | `datos_radar.json` | Cifras del mes (lo genera el paso 1). |
 | `analisis_borrador.md` | Borrador del análisis escrito por reglas (lo genera el paso 1). |
 | `analisis_final.md` | Texto revisado a mano que muestra la página. El paso 1 nunca lo toca. |
@@ -25,6 +26,14 @@ Los indicadores son la contratación y el paro registrado (SEPE).
 6. Commit y push.
 
 Requisitos: Python 3 y `openpyxl`.
+
+## Cambiar las clasificaciones de exposición
+
+1. `python clasificaciones.py` → `clasificaciones.xlsx`, con las clasificaciones originales (usa `datos_radar.xlsx`
+   para los nombres).
+2. Cambiar las columnas OIT, JRC o Anthropic en Excel y guardar.
+3. Ejecutar el paso 1: si `clasificaciones.xlsx` está junto a `datos_radar.xlsx`, se usa y lista los cambios.
+   Para volver a las originales, renombrarlo o borrarlo. Después hay que rehacer el análisis.
 
 ## Agente de Copilot
 

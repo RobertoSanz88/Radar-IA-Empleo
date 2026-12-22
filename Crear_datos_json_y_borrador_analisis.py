@@ -50,6 +50,8 @@ from pathlib import Path
 import openpyxl
 from openpyxl.utils import get_column_letter
 
+import clasificaciones
+
 # ---------------------------------------------------------------------------
 # 1. Catálogo fijo: ya no depende de la plantilla. Si la OIT amplía la lista
 #    de ocupaciones de máxima/significativa exposición, se actualiza aquí.
@@ -2014,6 +2016,48 @@ def build_cno_to_anthropic_nivel(cno_valor=None):
     return out
 
 
+def clasificacion_original():
+    """Las tres clasificaciones que trae el script; clasificaciones.xlsx puede sustituirlas."""
+    return {
+        "oit": dict(OIT_EXPOSURE_V3),
+        "jrc": build_cno_to_jrc_nivel(CNO_TO_ISCO4),
+        "anthropic": dict(ANTHROPIC_CNO_VALOR),
+    }
+
+
+def codigos_oit(oit, nivel):
+    """CNO de un Gradiente de la OIT: primero en el orden de OCUPACIONES_ORDEN, luego los añadidos."""
+    orden = [c for c, _, _ in OCUPACIONES_ORDEN]
+    sel = {c for c, v in oit.items() if v == nivel}
+    return [c for c in orden if c in sel] + sorted(sel - set(orden))
+
+
+def validar_tramos(clasif):
+    """Cada tramo que la página despliega necesita al menos una ocupación."""
+    anth = build_cno_to_anthropic_nivel(clasif["anthropic"])
+    tramos = {
+        "OIT Gradient 4": "Gradient 4" in clasif["oit"].values(),
+        "OIT Gradient 3": "Gradient 3" in clasif["oit"].values(),
+        "JRC Alta": "alta" in clasif["jrc"].values(),
+        "Anthropic 0,30 o más": "muyalta" in anth.values(),
+        "Anthropic de 0,20 a 0,30": "alta" in anth.values(),
+    }
+    vacios = [t for t, hay in tramos.items() if not hay]
+    if vacios:
+        raise SystemExit("La clasificación deja sin ninguna ocupación: " + ", ".join(vacios))
+
+
+def nombres_cno(excel):
+    """{CNO: nombre} a partir de las cuatro pestañas del Excel de datos."""
+    wb = openpyxl.load_workbook(excel, data_only=True)
+    nombres = {}
+    for hoja, cols in SHEETS.values():
+        for fila in read_sheet_rows(buscar_hoja(wb, hoja), cols)[0]:
+            if fila["desc"]:
+                nombres.setdefault(fila["cno"], str(fila["desc"]).strip())
+    return nombres
+
+
 def build_isco3_to_cnos(cno_to_isco4):
     """Agrupa CNO_TO_ISCO4 al revés: ISCO a 3 dígitos -> lista de CNO cuyo
     ISCO de 4 dígitos empieza por esos 3 (ej. '251' -> todas las CNO con
@@ -2229,7 +2273,11 @@ def build_jrc_cno3_groups(cno_to_jrc_nivel):
             out[g] = {"code": g, "name": base, "nivel": nivel, "cnos": sorted(cnos), "parcial": False}
         else:
             for nivel, cnos in niveles.items():
-                aclar = JRC_PARCIAL_ACLARACION[(g, nivel)]  # KeyError = grupo mixto nuevo sin aclarar
+                originales = {c for c, n in build_cno_to_jrc_nivel(CNO_TO_ISCO4).items()
+                              if c[:3] == g and n == nivel}
+                # la aclaración escrita a mano solo vale si la parte sigue siendo la original
+                aclar = JRC_PARCIAL_ACLARACION.get((g, nivel)) if set(cnos) == originales else None
+                aclar = aclar or "CNO " + ", ".join(sorted(cnos))
                 out[f"{g}-{nivel}"] = {"code": g, "name": f"{base} ({nivel.capitalize()}: {aclar})",
                                        "nivel": nivel, "cnos": sorted(cnos), "parcial": True}
     return out
@@ -2252,8 +2300,6 @@ def aggregate_occ_block(rows):
     )
 
 
-MAXIMA_CODES = {c for c, _, t in OCUPACIONES_ORDEN if t == "maxima"}
-SIGNIFICATIVA_CODES = {c for c, _, t in OCUPACIONES_ORDEN if t == "significativa"}
 
 # ---------------------------------------------------------------------------
 # 2. Posiciones de columna EN BRUTO (tal cual el original, sin fórmulas).
@@ -2571,7 +2617,7 @@ def build_period(ws, cols, exposure_map):
         tiers[tier_key] = pct(gt1, gt2)
 
     # Resumen sexo/edad agregado de las 10 ocupaciones de máxima exposición
-    maxima_rows = [r for r in rows if r["cno"] in MAXIMA_CODES]
+    maxima_rows = [r for r in rows if EXPOSURE_TO_TIER.get(r["exposure"]) == "maxima"]
     h1, h2 = sum_group(maxima_rows, "hombre1", "hombre2")
     m1, m2 = sum_group(maxima_rows, "mujer1", "mujer2")
     e30_1, e30_2 = sum_group(maxima_rows, "e1_30", "e2_30")
@@ -2609,8 +2655,13 @@ def occupation_block(row):
 # Construcción del JSON
 # ---------------------------------------------------------------------------
 
-def build_json(wb_values, wb_formulas):
-    exposure_map = dict(OIT_EXPOSURE_V3)  # V3 corregida; manda sobre la columna Exposure del Excel
+def build_json(wb_values, wb_formulas, clasif=None):
+    clasif = clasif or clasificacion_original()
+    # manda sobre la columna Exposure del Excel; "" = sin clasificar a propósito
+    exposure_map = {c: "" for c in OIT_EXPOSURE_V3}
+    exposure_map.update(clasif["oit"])
+    maximas = codigos_oit(clasif["oit"], "Gradient 4")
+    significativas = codigos_oit(clasif["oit"], "Gradient 3")
     computed = {}  # (metric, period) -> build_period(...)
     for (metric, period), (sheet_name, cols) in SHEETS.items():
         ws = buscar_hoja(wb_values, sheet_name)
@@ -2633,7 +2684,7 @@ def build_json(wb_values, wb_formulas):
             "anio": {"national": ca["national"]},
         }
 
-    jrc_nivel = build_cno_to_jrc_nivel(CNO_TO_ISCO4)
+    jrc_nivel = clasif["jrc"]
     jrc_alta_codes = sorted(c for c, n in jrc_nivel.items() if n == "alta")  # CNO, para el resumen
     isco3_to_cnos = build_isco3_to_cnos(CNO_TO_ISCO4)
     # ISCO a 3 dígitos que se listan en el desplegable "Alta" (solo los que
@@ -2644,7 +2695,7 @@ def build_json(wb_values, wb_formulas):
     jrc_cno3 = build_jrc_cno3_groups(jrc_nivel)
     jrc_alta_cno3 = sorted(k for k, g in jrc_cno3.items() if g["nivel"] == "alta")
 
-    anth_nivel = build_cno_to_anthropic_nivel()
+    anth_nivel = build_cno_to_anthropic_nivel(clasif["anthropic"])
     anth_codes_por_nivel = {key: sorted(c for c, n in anth_nivel.items() if n == key)
                              for key, _ in ANTHROPIC_CORTES}
 
@@ -2664,9 +2715,9 @@ def build_json(wb_values, wb_formulas):
         for key, label, color, short_label in TIER_META:
             occ_codes = None
             if key == "maxima":
-                occ_codes = [c for c, _, t in OCUPACIONES_ORDEN if t == "maxima"]
+                occ_codes = maximas
             elif key == "significativa":
-                occ_codes = [c for c, _, t in OCUPACIONES_ORDEN if t == "significativa"]
+                occ_codes = significativas
             oit_tiers_out.append({
                 "key": key, "label": label, "color": color, "short_label": short_label,
                 "mes": cm["tiers"][key], "anio": ca["tiers"][key],
@@ -2716,7 +2767,7 @@ def build_json(wb_values, wb_formulas):
         # Códigos CNO (4 dígitos): los que algún tier expandible
         # vaya a mostrar (las de la OIT y las de Anthropic). JRC NO se lista aquí: no hay colisión de claves porque sus
         # códigos son ISCO a 3 dígitos (ver bloque siguiente), nunca CNO de 4.
-        needed_codes = ({c for c, _, _ in OCUPACIONES_ORDEN}
+        needed_codes = (set(maximas) | set(significativas)
                          | set(anth_codes_por_nivel["muyalta"])
                          | set(anth_codes_por_nivel["alta"]))
         occupations_out = {}
@@ -3353,6 +3404,14 @@ def main():
     if enriquecido:
         args.remove("--enriquecido")
 
+    ruta_clasif = None
+    if "--clasificaciones" in args:
+        i = args.index("--clasificaciones")
+        if i + 1 >= len(args):
+            raise SystemExit("Detrás de --clasificaciones va el fichero.")
+        ruta_clasif = Path(args[i + 1])
+        del args[i:i + 2]
+
     origen = args[0] if args else "datos_radar.xlsx"
     salida_json = args[1] if len(args) >= 2 else "datos_radar.json"
 
@@ -3365,7 +3424,21 @@ def main():
     # la columna Exposure — ver build_exposure_map).
     wb_values = openpyxl.load_workbook(origen, data_only=True)
     wb_formulas = openpyxl.load_workbook(origen, data_only=False)
-    data, computed = build_json(wb_values, wb_formulas)
+    if ruta_clasif is None:
+        junto = Path(origen).resolve().parent / clasificaciones.ARCHIVO
+        ruta_clasif = junto if junto.exists() else None
+    clasif = clasificacion_original()
+    if ruta_clasif:
+        if not ruta_clasif.exists():
+            raise SystemExit(f"No encuentro el fichero de clasificaciones: {ruta_clasif}")
+        clasif, cambios = clasificaciones.leer(ruta_clasif, clasif)
+        print(f"Clasificaciones de exposición: {ruta_clasif.name}")
+        for linea in cambios:
+            print("  " + linea)
+    else:
+        print("Clasificaciones de exposición: las originales del script.")
+    validar_tramos(clasif)
+    data, computed = build_json(wb_values, wb_formulas, clasif)
     n_ncop = abreviar_ncop_en_json(data)
     print(f"Nombres con «no clasificados bajo otros epígrafes» abreviados a n.c.o.p.: {n_ncop}")
 
@@ -3390,7 +3463,7 @@ def main():
     print(f"  Anthropic muy alta contratos: mes={tier_val('contratos','anthropic','muyalta','mes')}  "
           f"año={tier_val('contratos','anthropic','muyalta','anio')}  | desempleo: "
           f"mes={tier_val('desempleo','anthropic','muyalta','mes')}  año={tier_val('desempleo','anthropic','muyalta','anio')}")
-    _an = build_cno_to_anthropic_nivel()
+    _an = build_cno_to_anthropic_nivel(clasif["anthropic"])
     print("  Anthropic: CNO por tramo -> " + ", ".join(
         f"{k}={sum(1 for n in _an.values() if n == k)}" for k, _ in ANTHROPIC_CORTES))
     print(f"  compare_text: {data['compare_text']}")

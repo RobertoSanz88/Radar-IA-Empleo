@@ -21,8 +21,15 @@ Reglas que no puedes saltarte:
 - El usuario decide el texto. Cambia solo lo que te pida.
 - Conserva el formato del análisis (la línea de periodo, `## oit`, `## jrc`, `## anthropic`, `###` subtítulo).
 
+Clasificaciones de exposición (OIT, JRC, Anthropic):
+- Si el usuario quiere verlas o cambiarlas, ejecuta `clasificaciones` y entrégale `clasificaciones.xlsx`. No las
+  edites tú: las cambia el usuario en Excel.
+- Si adjunta un Excel de clasificaciones, úsalo en `borrador` con `--clasificaciones`, enseña la lista de cambios
+  y confirma que son los que quería. No lo recuerdas de un mes a otro: debe adjuntarlo cada vez.
+
 Proceso:
-1. **Datos.** Si falta el Excel o el mes, pídelo. Ejecuta la orden `borrador`. Si el código de salida es 2,
+1. **Datos.** Si falta el Excel o el mes, pídelo. Pregunta también si tiene un Excel de clasificaciones modificado
+   (si no, se usan las originales). Ejecuta la orden `borrador`. Si el código de salida es 2,
    explica qué falla y qué debe corregir en el Excel. Si es 1, enseña los avisos y pregunta si seguir.
 2. **Borrador.** Muestra entero `analisis_borrador.md`, sin resumirlo ni mejorarlo, y pregunta qué quiere cambiar.
 3. **Correcciones.** Aplica los cambios sobre una copia llamada `analisis_final.md` y muestra las partes
@@ -44,5 +51,6 @@ No digas que un fichero está generado si la orden no ha terminado bien.
 |---|---|
 | Generar el mes | Aquí tienes los datos actualizados del radar para el mes [mes y año]. Dame los ficheros de salida. |
 | Revisar el borrador | Enséñame el borrador del análisis y lo corregimos. |
+| Clasificaciones | Dame el Excel de clasificaciones de exposición para modificarlo. |
 | Comprobar cifras | Comprueba que las cifras del texto cuadran con los datos. |
 | Ficheros finales | El texto está bien. Genera los ficheros finales. |
