@@ -187,9 +187,13 @@
   .vista-box{background:#fff;padding:14px;}
   .vista-box [hidden]{display:none;}
   .sc-note{font-size:13px;color:var(--ink-dim);margin-bottom:8px;}
-  .sc-grupos{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;}
-  .sc-grupos button{font-family:var(--font);font-size:13px;padding:6px 16px;cursor:pointer;background:#fff;border:1px solid #D3D3D3;border-radius:999px;color:var(--ink-dim);}
-  .sc-grupos button.on{background:var(--verde-20);border-color:var(--verde);color:var(--ink);font-weight:600;}
+  .sc-grupos{display:grid;grid-template-columns:auto auto 1fr;gap:8px 14px;align-items:center;justify-content:start;margin-bottom:12px;}
+  .sc-grupos .sc-dim{grid-column:2;font-size:13px;color:var(--ink-dim);}
+  .sc-grupos .sc-opciones{grid-column:3;display:flex;flex-wrap:wrap;gap:8px;}
+  .sc-grupos .sc-todos{grid-column:1;grid-row:1;}
+  .sc-grupos button,.sc-grupos select{font-family:var(--font);font-size:13px;padding:6px 16px;cursor:pointer;background:#fff;border:1px solid #D3D3D3;border-radius:999px;color:var(--ink-dim);}
+  .sc-grupos button.on,.sc-grupos select.on{background:var(--verde-20);border-color:var(--verde);color:var(--ink);font-weight:600;}
+  .sc-grupos select:disabled{cursor:default;opacity:.6;}
   .sc-scroll{overflow-x:auto;}
   #scatter{display:block;width:100%;min-width:820px;font-family:var(--font);}
   #scatter text{font-size:10.5px;fill:var(--ink);}
@@ -418,6 +422,11 @@
       <div class="section-title">Quién está más expuesto</div>
       <div class="section-note" id="sectionNote">Variación interanual de contratación en ocupaciones de exposición máxima</div>
     </div>
+    <div class="vista-tabs" id="vistaTabs">
+      <button type="button" data-vista="datos" class="on" aria-pressed="true">Datos</button>
+      <button type="button" data-vista="grafico" aria-pressed="false">Gráfico</button>
+    </div>
+    <div class="vista-box">
     <div class="breakdown-grid" id="breakdownGrid">
       <div class="panel" data-breakdown="edad">
         <div class="bd-head">
@@ -444,16 +453,11 @@
 
     <div class="section-note" id="breakdownHint" style="margin-top:14px;">Activa uno de los switches para desglosar por esa categoría las ocupaciones de los niveles de mayor exposición.</div>
 
-    <div class="vista-tabs" id="vistaTabs">
-      <button type="button" data-vista="datos" class="on" aria-pressed="true">Datos</button>
-      <button type="button" data-vista="grafico" aria-pressed="false">Gráfico</button>
-    </div>
-    <div class="vista-box">
       <div class="tier-list" id="tierList">
         <!-- generado por JS -->
       </div>
       <div id="vistaGrafico" hidden>
-        <div class="sc-grupos" id="scatterGrupos" hidden></div>
+        <div class="sc-grupos" id="scatterGrupos"></div>
         <div class="sc-note" id="scatterNote"></div>
         <div class="sc-scroll"><svg id="scatter" viewBox="0 0 1060 660" role="img" aria-label="Variación del paro frente a la variación de la contratación por ocupación"></svg></div>
       </div>
@@ -510,7 +514,7 @@ let currentPeriod = 'mes';
 let currentExposure = 'oit'; // 'oit' | 'jrc' | 'anthropic'
 let expanded = {};
 let breakdownMode = 'none'; // 'none' | 'sexo' | 'edad' | 'cnae'
-let scatterGroup = -1;      // grupo del gráfico dentro del desglose activo; -1 = todos
+let scatterFiltro = null;   // selector del gráfico: null = todos; {dim:'sexo'|'edad'|'cnae', i}
 let scatterPrevio = new Map(); // posición anterior de cada punto, para animar el desplazamiento
 
 // <<EMBED-INIT-INICIO>>
@@ -690,21 +694,20 @@ function renderScatter(){
   const tierDe = m => BREAKDOWNS[m]?.indices[currentExposure]?.tiers[0];
   const tier = tierDe('contratos');
   const paro = new Map((tierDe('desempleo')?.occ || []).map(o => [o.code, o]));
-  // botones del desglose activo (edad o sexo): cambian las cifras de cada punto sin salir del gráfico
-  const nombres = { sexo:['Hombres', 'Mujeres'], edad:['Menos de 30', '30–45', 'Más de 45'] }[breakdownMode];
-  const caja = document.getElementById('scatterGrupos');
-  caja.hidden = !nombres;
-  caja.innerHTML = nombres ? ['Todos', ...nombres].map((n, i) =>
-    `<button type="button" data-grupo="${i-1}" class="${i-1 === scatterGroup ? 'on' : ''}" aria-pressed="${i-1 === scatterGroup}">${n}</button>`).join('') : '';
-  const cifra = (o, g) => !o ? undefined : g < 0 ? o[currentPeriod] : o[breakdownMode]?.[currentPeriod]?.[g];
-  const puntosDe = g => (tier?.occ || [])
-    .map(o => ({ code:o.code, name:o.name, x:cifra(paro.get(o.code), g), y:cifra(o, g) }))
+  // selectores propios del gráfico (independientes de los interruptores de la vista de datos)
+  const nombres = { sexo:['Hombres', 'Mujeres'], edad:['Menos de 30', '30–45', 'Más de 45'] };
+  const hayActividad = [tier?.occ || [], [...paro.values()]]
+    .every(lista => lista.some(o => o.cnae?.[currentPeriod]?.some(Number.isFinite)));
+  if (scatterFiltro?.dim === 'cnae' && !hayActividad) scatterFiltro = null;
+  pintarSelectores(nombres, hayActividad);
+
+  const cifra = (o, f) => !o ? undefined : !f ? o[currentPeriod] : o[f.dim]?.[currentPeriod]?.[f.i];
+  const puntosDe = f => (tier?.occ || [])
+    .map(o => ({ code:o.code, name:o.name, x:cifra(paro.get(o.code), f), y:cifra(o, f) }))
     .filter(d => Number.isFinite(d.x) && Number.isFinite(d.y));
-  const datos = puntosDe(nombres ? scatterGroup : -1);
+  const datos = puntosDe(scatterFiltro);
   if (!datos.length){ note.textContent = 'Sin datos para el gráfico.'; return; }
-  const grupo = nombres && scatterGroup >= 0 ? ` · ${nombres[scatterGroup]}` : '';
-  const sinActividad = breakdownMode === 'cnae' ? ' · el desglose por actividad económica no está en el gráfico' : '';
-  note.textContent = `Ocupaciones de ${tier.label}${grupo} · ${COMPARE_TEXT[currentPeriod] || ''} · escala ampliada cerca del cero · pasa el ratón por un punto para ver sus cifras${sinActividad}`;
+  note.textContent = notaGrafico(tier, nombres);
 
   const L = 10, R = 1050, T = 28, B = 632, cx = (L+R)/2, cy = (T+B)/2;
   const el = (tag, attrs, text, parent = svg) => {
@@ -714,8 +717,9 @@ function renderScatter(){
     parent.appendChild(e);
     return e;
   };
-  // los ejes abarcan todos los grupos del desglose, para que al cambiar de botón los puntos sean comparables
-  const todos = [-1, ...(nombres || []).map((_, i) => i)].flatMap(puntosDe);
+  // los ejes abarcan todos los selectores de sexo y edad, para que al cambiar los puntos sean comparables
+  const todos = [null, ...Object.keys(nombres).flatMap(dim => nombres[dim].map((_, i) => ({ dim, i })))]
+    .flatMap(puntosDe).concat(datos);
   const tope = k => Math.max(5, Math.ceil(Math.max(...todos.map(d => Math.abs(d[k]))) * 1.35 / 5) * 5);
   const maxX = tope('x'), maxY = tope('y');
 
@@ -778,9 +782,39 @@ function renderScatter(){
   });
 }
 
+function pintarSelectores(nombres, hayActividad){
+  const es = (dim, i) => scatterFiltro?.dim === dim && scatterFiltro.i === i;
+  const boton = (dim, i, texto, activo, clase = '') =>
+    `<button type="button" class="${clase}${activo ? ' on' : ''}" data-dim="${dim}" data-i="${i}" aria-pressed="${activo}">${texto}</button>`;
+  const fila = (titulo, dim) => `<span class="sc-dim">${titulo}</span><div class="sc-opciones">${
+    nombres[dim].map((n, i) => boton(dim, i, n, es(dim, i))).join('')}</div>`;
+  const sectores = hayActividad
+    ? '<option value="">Elegir sector</option>' + CNAE_SECTIONS.map(([, nombre], i) =>
+        `<option value="${i}"${es('cnae', i) ? ' selected' : ''}>${nombre}</option>`).join('')
+    : '<option value="">Sin datos todavía</option>';
+  document.getElementById('scatterGrupos').innerHTML =
+    boton('', 0, 'Todos', !scatterFiltro, 'sc-todos') +
+    fila('Sexo', 'sexo') +
+    fila('Edad', 'edad') +
+    `<span class="sc-dim">Actividad económica</span><div class="sc-opciones"><select aria-label="Actividad económica" class="${scatterFiltro?.dim === 'cnae' ? 'on' : ''}"${hayActividad ? '' : ' disabled'}>${sectores}</select></div>`;
+}
+
+/* Línea sobre el gráfico: qué se está viendo y la cifra conjunta del grupo elegido */
+function notaGrafico(tier, nombres){
+  const f = scatterFiltro;
+  const conjunto = metrica => {
+    const idx = BREAKDOWNS[metrica]?.indices[currentExposure];
+    if (!f) return idx?.tiers[0]?.[currentPeriod];
+    const clave = f.dim === 'cnae' ? 'actividad_economica' : f.dim;
+    return idx?.resumen?.[clave]?.[f.i]?.[currentPeriod];
+  };
+  const grupo = !f ? '' : ` · ${f.dim === 'cnae' ? CNAE_SECTIONS[f.i][1] : nombres[f.dim][f.i]}`;
+  return `Ocupaciones de ${tier.label}${grupo} · conjunto: contratación ${fmt(conjunto('contratos'))}, paro ${fmt(conjunto('desempleo'))} · ${COMPARE_TEXT[currentPeriod] || ''} · escala ampliada cerca del cero · pasa el ratón por un punto para ver sus cifras`;
+}
+
 function setVista(vista){
   const grafico = vista === 'grafico';
-  document.getElementById('tierList').hidden = grafico;
+  ['sectionNote', 'breakdownGrid', 'breakdownHint', 'tierList'].forEach(id => document.getElementById(id).hidden = grafico);
   document.getElementById('vistaGrafico').hidden = !grafico;
   document.querySelectorAll('#vistaTabs button').forEach(b => {
     b.classList.toggle('on', b.dataset.vista === vista);
@@ -978,7 +1012,6 @@ document.getElementById('breakdownGrid').addEventListener('click', (e) => {
   if (!btn) return;
   const key = btn.dataset.breakdown;
   breakdownMode = (breakdownMode === key) ? 'none' : key;
-  scatterGroup = -1;
   document.querySelectorAll('.mini-switch').forEach(b => b.classList.toggle('on', b.dataset.breakdown === breakdownMode));
   document.querySelectorAll('.breakdown-grid .panel').forEach(p => p.classList.toggle('bd-active', p.dataset.breakdown === breakdownMode));
   renderTierList();
@@ -1002,7 +1035,11 @@ document.getElementById('vistaTabs').addEventListener('click', (e) => {
 document.getElementById('scatterGrupos').addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
-  scatterGroup = Number(btn.dataset.grupo);
+  scatterFiltro = btn.dataset.dim ? { dim:btn.dataset.dim, i:Number(btn.dataset.i) } : null;
+  renderScatter();
+});
+document.getElementById('scatterGrupos').addEventListener('change', (e) => {
+  scatterFiltro = e.target.value === '' ? null : { dim:'cnae', i:Number(e.target.value) };
   renderScatter();
 });
 
