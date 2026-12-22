@@ -5,3 +5,5 @@ __pycache__/
 # Excel mensual de entrada (se copia en la carpeta para ejecutar el paso 1; no se versiona)
 datos_radar.xlsx
 ~$*.xlsx
+# Habilidad de Copilot generada con copilot/crear_habilidad.py
+copilot/habilidad_radar.zip

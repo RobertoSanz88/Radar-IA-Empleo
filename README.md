@@ -25,3 +25,8 @@ Los indicadores son la contratación y el paro registrado (SEPE).
 6. Commit y push.
 
 Requisitos: Python 3 y `openpyxl`.
+
+## Agente de Copilot
+
+El mismo flujo, hecho por un agente: `python copilot/crear_habilidad.py` genera la habilidad
+(`copilot/habilidad_radar.zip`) y `copilot/instrucciones_agente.md` explica cómo montarlo.
