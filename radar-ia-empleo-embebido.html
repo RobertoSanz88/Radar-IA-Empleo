@@ -187,6 +187,9 @@
   .vista-box{background:#fff;padding:14px;}
   .vista-box [hidden]{display:none;}
   .sc-note{font-size:13px;color:var(--ink-dim);margin-bottom:8px;}
+  .sc-grupos{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;}
+  .sc-grupos button{font-family:var(--font);font-size:13px;padding:6px 16px;cursor:pointer;background:#fff;border:1px solid #D3D3D3;border-radius:999px;color:var(--ink-dim);}
+  .sc-grupos button.on{background:var(--verde-20);border-color:var(--verde);color:var(--ink);font-weight:600;}
   .sc-scroll{overflow-x:auto;}
   #scatter{display:block;width:100%;min-width:820px;font-family:var(--font);}
   #scatter text{font-size:10.5px;fill:var(--ink);}
@@ -450,6 +453,7 @@
         <!-- generado por JS -->
       </div>
       <div id="vistaGrafico" hidden>
+        <div class="sc-grupos" id="scatterGrupos" hidden></div>
         <div class="sc-note" id="scatterNote"></div>
         <div class="sc-scroll"><svg id="scatter" viewBox="0 0 1060 660" role="img" aria-label="Variación del paro frente a la variación de la contratación por ocupación"></svg></div>
       </div>
@@ -506,6 +510,8 @@ let currentPeriod = 'mes';
 let currentExposure = 'oit'; // 'oit' | 'jrc' | 'anthropic'
 let expanded = {};
 let breakdownMode = 'none'; // 'none' | 'sexo' | 'edad' | 'cnae'
+let scatterGroup = -1;      // grupo del gráfico dentro del desglose activo; -1 = todos
+let scatterPrevio = new Map(); // posición anterior de cada punto, para animar el desplazamiento
 
 // <<EMBED-INIT-INICIO>>
 /* ---------- carga de datos (incrustados) ---------- */
@@ -684,11 +690,21 @@ function renderScatter(){
   const tierDe = m => BREAKDOWNS[m]?.indices[currentExposure]?.tiers[0];
   const tier = tierDe('contratos');
   const paro = new Map((tierDe('desempleo')?.occ || []).map(o => [o.code, o]));
-  const datos = (tier?.occ || [])
-    .map(o => ({ code:o.code, name:o.name, x:paro.get(o.code)?.[currentPeriod], y:o[currentPeriod] }))
+  // botones del desglose activo (edad o sexo): cambian las cifras de cada punto sin salir del gráfico
+  const nombres = { sexo:['Hombres', 'Mujeres'], edad:['Menos de 30', '30–45', 'Más de 45'] }[breakdownMode];
+  const caja = document.getElementById('scatterGrupos');
+  caja.hidden = !nombres;
+  caja.innerHTML = nombres ? ['Todos', ...nombres].map((n, i) =>
+    `<button type="button" data-grupo="${i-1}" class="${i-1 === scatterGroup ? 'on' : ''}" aria-pressed="${i-1 === scatterGroup}">${n}</button>`).join('') : '';
+  const cifra = (o, g) => !o ? undefined : g < 0 ? o[currentPeriod] : o[breakdownMode]?.[currentPeriod]?.[g];
+  const puntosDe = g => (tier?.occ || [])
+    .map(o => ({ code:o.code, name:o.name, x:cifra(paro.get(o.code), g), y:cifra(o, g) }))
     .filter(d => Number.isFinite(d.x) && Number.isFinite(d.y));
+  const datos = puntosDe(nombres ? scatterGroup : -1);
   if (!datos.length){ note.textContent = 'Sin datos para el gráfico.'; return; }
-  note.textContent = `Ocupaciones de ${tier.label} · ${COMPARE_TEXT[currentPeriod] || ''} · escala ampliada cerca del cero · pasa el ratón por un punto para ver sus cifras`;
+  const grupo = nombres && scatterGroup >= 0 ? ` · ${nombres[scatterGroup]}` : '';
+  const sinActividad = breakdownMode === 'cnae' ? ' · el desglose por actividad económica no está en el gráfico' : '';
+  note.textContent = `Ocupaciones de ${tier.label}${grupo} · ${COMPARE_TEXT[currentPeriod] || ''} · escala ampliada cerca del cero · pasa el ratón por un punto para ver sus cifras${sinActividad}`;
 
   const L = 10, R = 1050, T = 28, B = 632, cx = (L+R)/2, cy = (T+B)/2;
   const el = (tag, attrs, text, parent = svg) => {
@@ -698,7 +714,9 @@ function renderScatter(){
     parent.appendChild(e);
     return e;
   };
-  const tope = k => Math.max(5, Math.ceil(Math.max(...datos.map(d => Math.abs(d[k]))) * 1.35 / 5) * 5);
+  // los ejes abarcan todos los grupos del desglose, para que al cambiar de botón los puntos sean comparables
+  const todos = [-1, ...(nombres || []).map((_, i) => i)].flatMap(puntosDe);
+  const tope = k => Math.max(5, Math.ceil(Math.max(...todos.map(d => Math.abs(d[k]))) * 1.35 / 5) * 5);
   const maxX = tope('x'), maxY = tope('y');
 
   el('rect', { x:cx, y:cy, width:R-cx, height:B-cy, style:'fill:var(--neg-soft)' });
@@ -718,7 +736,7 @@ function renderScatter(){
   const escala = (v, max) => Math.sign(v) * Math.sqrt(Math.abs(v) / max);
   const posX = v => cx + escala(v, maxX)*(R-cx);
   const posY = v => cy - escala(v, maxY)*(cy-T);
-  [5, 10, 25, 50, 100].forEach(m => [-m, m].forEach(v => {
+  [5, 10, 25, 50, 100, 250, 500, 1000].filter(m => Math.max(maxX, maxY) < 200 || ![5, 25].includes(m)).forEach(m => [-m, m].forEach(v => {
     const marca = `${v > 0 ? '+' : '\u2212'}${m}%`;
     if (m < maxX * .9) el('text', { x:posX(v), y:cy+12, class:'sc-tick', 'text-anchor':'middle' }, marca);
     if (m < maxY * .9) el('text', { x:cx+4, y:posY(v)+3, class:'sc-tick' }, marca);
@@ -733,7 +751,10 @@ function renderScatter(){
     const color = (p.x > 0 && p.y < 0) ? 'var(--neg)' : (p.x <= 0 && p.y >= 0) ? 'var(--pos)' : '#777';
     const c = el('circle', { cx:p.px, cy:p.py, r:4.5, style:`fill:${color}` });
     el('title', {}, `${p.code} ${p.name} · paro ${fmt(p.x)} · contratación ${fmt(p.y)}`, c);
+    const antes = scatterPrevio.get(p.code);
+    if (antes && c.animate) c.animate([{ transform:`translate(${antes[0]-p.px}px, ${antes[1]-p.py}px)` }, { transform:'none' }], { duration:600, easing:'ease' });
   });
+  scatterPrevio = new Map(puntos.map(p => [p.code, [p.px, p.py]]));
   // etiqueta: el primer hueco libre alrededor del punto, cada vez más lejos
   puntos.forEach(p => {
     const corto = p.name.length > 38 ? p.name.slice(0, 37).trim() + '…' : p.name;
@@ -760,7 +781,6 @@ function renderScatter(){
 function setVista(vista){
   const grafico = vista === 'grafico';
   document.getElementById('tierList').hidden = grafico;
-  document.getElementById('breakdownHint').hidden = grafico;
   document.getElementById('vistaGrafico').hidden = !grafico;
   document.querySelectorAll('#vistaTabs button').forEach(b => {
     b.classList.toggle('on', b.dataset.vista === vista);
@@ -957,8 +977,8 @@ document.getElementById('breakdownGrid').addEventListener('click', (e) => {
   const btn = e.target.closest('.mini-switch');
   if (!btn) return;
   const key = btn.dataset.breakdown;
-  setVista('datos'); // los desgloses solo existen en la vista de datos
   breakdownMode = (breakdownMode === key) ? 'none' : key;
+  scatterGroup = -1;
   document.querySelectorAll('.mini-switch').forEach(b => b.classList.toggle('on', b.dataset.breakdown === breakdownMode));
   document.querySelectorAll('.breakdown-grid .panel').forEach(p => p.classList.toggle('bd-active', p.dataset.breakdown === breakdownMode));
   renderTierList();
@@ -977,6 +997,13 @@ document.getElementById('metricNav').addEventListener('click', onMetricNavClick)
 document.getElementById('vistaTabs').addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (btn) setVista(btn.dataset.vista);
+});
+
+document.getElementById('scatterGrupos').addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  scatterGroup = Number(btn.dataset.grupo);
+  renderScatter();
 });
 
 document.getElementById('periodToggle').addEventListener('click', (e) => {
