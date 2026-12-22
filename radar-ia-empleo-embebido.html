@@ -548,7 +548,9 @@ function fmt(v){
 }
 function dirClass(v){
   if (v === null || v === undefined || Number.isNaN(v)) return 'neutral';
-  return v < 0 ? 'down' : 'up';
+  // 'up' pinta en verde (favorable) y 'down' en rojo. En el paro, que suba es desfavorable.
+  const favorable = currentMetric === 'desempleo' ? v <= 0 : v >= 0;
+  return favorable ? 'up' : 'down';
 }
 
 /* ---------- render hero ---------- */
@@ -796,8 +798,8 @@ function barRowHTML(label, val, fullTitle){
   const bar = (val === null || val === undefined)
     ? `<div class="bd-bar"></div>`
     : (val < 0
-        ? `<div class="bd-bar"><span style="width:${w}%;right:50%;"></span></div>`
-        : `<div class="bd-bar"><span class="pos" style="width:${w}%;left:50%;"></span></div>`);
+        ? `<div class="bd-bar"><span class="${dirClass(val) === 'up' ? 'pos' : ''}" style="width:${w}%;right:50%;"></span></div>`
+        : `<div class="bd-bar"><span class="${dirClass(val) === 'up' ? 'pos' : ''}" style="width:${w}%;left:50%;"></span></div>`);
   const titleAttr = fullTitle ? ` title="${fullTitle}"` : '';
   return `<div class="bd-row"><span${titleAttr}>${label}</span>${bar}<span class="num ${dirClass(val)}">${fmt(val)}</span></div>`;
 }
