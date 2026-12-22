@@ -562,6 +562,7 @@ function buildFromData(data){
     }
     BREAKDOWNS[metricKey] = { national: block.national, indices };
   }
+  setVista('grafico'); // vista por defecto; si los datos no cargan, se queda en Datos, donde sale el aviso
 }
 
 /* Desglose (acordeón + 3 cajitas) de la métrica Y del índice de exposición
