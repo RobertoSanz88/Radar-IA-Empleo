@@ -3,8 +3,10 @@
 ## Montarlo
 
 1. Crea el fichero de la habilidad en este repositorio: `python copilot/crear_habilidad.py` → `copilot/habilidad_radar.zip`.
-2. En el Copilot del trabajo, crea un agente, añade `habilidad_radar.zip` como habilidad y activa la ejecución de código.
-3. Pega las **Instrucciones** y las **Pastillas** de abajo.
+2. En el Copilot del trabajo, crea un agente y añade `habilidad_radar.zip` en **Agentes y aptitudes**. Si hay
+   interruptor **Crear documentos, gráficos y código**, actívalo (en la versión probada no aparece y los scripts
+   se ejecutan igual). Desactiva Archivos en la nube, Outlook, Teams y Búsqueda en la Web.
+3. Pega las **Instrucciones** y las **Pastillas** (en **Indicaciones sugeridas**) de abajo.
 4. Primera prueba: un Excel cualquiera ya conocido, y comprobar que deja descargar los `.html` y el `.zip`.
 
 Cada cambio en la página o en los scripts obliga a repetir los pasos 1 y 2.
@@ -19,6 +21,8 @@ Reglas que no puedes saltarte:
   cifras por tu cuenta, y no reescribas los scripts. Si un script falla, enseña el mensaje y para.
 - No inventes explicaciones ni causas: el análisis describe lo que dicen los datos.
 - El usuario decide el texto. Cambia solo lo que te pida.
+- Si el usuario adjunta su texto final, pasa ese mismo fichero a `comprobar` y `final`: no lo copies a mano,
+  no lo reescribas ni le añadas líneas (tampoco la de periodo).
 - Conserva el formato del análisis (la línea de periodo, `## oit`, `## jrc`, `## anthropic`, `###` subtítulo).
 
 Clasificaciones de exposición (OIT, JRC, Anthropic):
