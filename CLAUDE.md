@@ -12,7 +12,7 @@ Imagen del Observatorio: seguir `~/.claude/design/design.md`.
   `analisis_borrador.md` y se valida con `python comprobar_analisis_final.py` (periodo y cifras con decimal).
 - **Los cambios porcentuales se calculan con totales absolutos** (periodo 1 frente a periodo 2), nunca como media de
   porcentajes. El Excel trae las proporciones en tanto por uno y el JSON se escribe multiplicado por 100.
-- **Entrada mensual:** `Datos radar SEPE original.xlsx` (4 pestañas: parados y contratos por CNO, año y mes). No se
+- **Entrada mensual:** `datos_radar.xlsx` (4 pestañas: parados y contratos por CNO, año y mes). No se
   versiona (`.gitignore`). Ya no existe la plantilla manual (`datos_radar_plantilla.xlsx`): no recrearla.
 - **`radar-ia-empleo-embebido.html` se genera**, no se edita a mano: lo crea `embeber_datos.py` sustituyendo las dos
   zonas entre marcas `<<EMBED-CABECERA-INICIO/FIN>>` y `<<EMBED-INIT-INICIO/FIN>>` del HTML de producción. Cambiar

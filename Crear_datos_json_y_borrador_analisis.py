@@ -4,7 +4,7 @@ Crear_datos_json_y_borrador_analisis.py — Radar IA-Empleo
 ==========================================================
 
 RESUMEN (paso 1 de cada mes; se lanza con Crear_datos_json_y_borrador_analisis.bat):
-  ENTRADA : "Datos radar SEPE original.xlsx"  (el Excel mensual)
+  ENTRADA : "datos_radar.xlsx"  (el Excel mensual)
   SALIDAS : datos_radar.json      -> las cifras que carga la Web
             analisis_borrador.md  -> borrador del análisis, escrito por reglas
   Después, el comentarista humano (opcionalmente ayudado por IA) revisa el borrador
@@ -12,7 +12,7 @@ RESUMEN (paso 1 de cada mes; se lanza con Crear_datos_json_y_borrador_analisis.b
   NUNCA toca analisis_final.md. (Para comprobar que cuadra con los datos: comprobar_analisis_final.py)
 
 Nueva versión (oct-2026): construye datos_radar.json directamente desde el
-export en bruto de la base de datos de Roberto ("Datos radar SEPE original.xlsx",
+export en bruto de la base de datos de Roberto ("datos_radar.xlsx",
 4 pestañas: Parados por CNO año/mes, P Contratadas por CNO año/mes), SIN pasar ya por
 la plantilla manual (datos_radar_plantilla.xlsx / Cabecera / Niveles_Exposicion...).
 
@@ -3372,14 +3372,7 @@ def main():
     if enriquecido:
         args.remove("--enriquecido")
 
-    # Por defecto: "Datos radar SEPE original.xlsx" (con espacios); si no existe,
-    # prueba también la versión con guiones bajos.
-    if len(args) >= 1:
-        origen = args[0]
-    else:
-        origen = "Datos radar SEPE original.xlsx"
-        if not Path(origen).exists() and Path("Datos_radar_SEPE_original.xlsx").exists():
-            origen = "Datos_radar_SEPE_original.xlsx"
+    origen = args[0] if args else "datos_radar.xlsx"
     salida_json = args[1] if len(args) >= 2 else "datos_radar.json"
 
     if not Path(origen).exists():

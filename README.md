@@ -17,7 +17,7 @@ Los indicadores son la contratación y el paro registrado (SEPE).
 
 ## Flujo mensual
 
-1. Copiar el Excel mensual como `Datos radar SEPE original.xlsx` en la carpeta (no se versiona, ver `.gitignore`).
+1. Copiar el Excel mensual como `datos_radar.xlsx` en la carpeta (no se versiona, ver `.gitignore`).
 2. `Crear_datos_json_y_borrador_analisis.bat` (o `python Crear_datos_json_y_borrador_analisis.py`) → `datos_radar.json` y `analisis_borrador.md`.
 3. Revisar el borrador a mano y guardarlo como `analisis_final.md`.
 4. `python comprobar_analisis_final.py` → avisa si el periodo o las cifras del texto no cuadran con los datos.

@@ -9,7 +9,7 @@ echo   RADAR IA-EMPLEO  -  PASO 1: crear datos JSON y borrador del análisis
 echo ==========================================================================
 echo.
 echo   Este script usa el fichero:
-echo       "Datos radar SEPE original.xlsx"       (el Excel mensual del SEPE)
+echo       "datos_radar.xlsx"       (el Excel mensual del SEPE)
 echo.
 echo   y genera dos ficheros en esta carpeta:
 echo       datos_radar.json        las cifras que carga la Web
@@ -29,8 +29,7 @@ if errorlevel 1 set "PY=py"
 %PY% --version >nul 2>&1
 if errorlevel 1 goto sinpython
 
-if exist "Datos radar SEPE original.xlsx" goto hayexcel
-if exist "Datos_radar_SEPE_original.xlsx" goto hayexcel
+if exist "datos_radar.xlsx" goto hayexcel
 goto sinexcel
 
 :hayexcel
@@ -60,7 +59,7 @@ goto fin
 
 :sinexcel
 echo.
-echo   ERROR: no encuentro "Datos radar SEPE original.xlsx" en esta carpeta:
+echo   ERROR: no encuentro "datos_radar.xlsx" en esta carpeta:
 echo       %~dp0
 echo   Copia ahí el Excel mensual y vuelve a ejecutar este fichero.
 goto fin
