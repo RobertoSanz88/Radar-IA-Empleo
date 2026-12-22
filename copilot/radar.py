@@ -18,7 +18,9 @@ import zipfile
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
-sys.path.insert(0, str(AQUI))
+# en la habilidad los scripts están junto a este; en el repositorio, en la carpeta de arriba
+SCRIPTS = AQUI if (AQUI / "embeber_datos.py").exists() else AQUI.parent
+sys.path.insert(0, str(SCRIPTS))
 # En la habilidad el HTML está en ../plantilla; en el repositorio, en la carpeta de arriba
 PLANTILLA = next((p for p in (AQUI.parent / "plantilla" / "radar-ia-empleo-produccion.html",
                               AQUI.parent / "radar-ia-empleo-produccion.html") if p.exists()), None)
@@ -33,7 +35,7 @@ def parar(mensaje):
 
 def ejecutar(script, *args, cwd):
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
-    r = subprocess.run([sys.executable, str(AQUI / script), *map(str, args)], cwd=cwd, env=env,
+    r = subprocess.run([sys.executable, str(SCRIPTS / script), *map(str, args)], cwd=cwd, env=env,
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     print(r.stdout, end="")
     if r.stderr:
@@ -62,7 +64,13 @@ def validar_excel(excel, mes):
             parar(f"La pestaña «{ws.title}» trae {leido[0]} y {leido[1]}; "
                   f"se esperaba {esperado[0]} y {esperado[1]}.")
         if periodo == "anio":
+            if not all(t.isdigit() and len(t) == 4 for t in leido):
+                parar(f"Las cabeceras anuales de «{ws.title}» deben llevar el año con cuatro cifras.")
             anuales.add(leido)
+        # nombres y códigos acaban dentro del HTML de la página: no se admite nada que parezca código
+        raro = next((f for f in filas if any(c in f"{f['cno']}{f['desc']}" for c in '<>"')), None)
+        if raro:
+            parar(f"La pestaña «{ws.title}», fila {raro['fila_excel']}, tiene un código o nombre con < > o comillas.")
         if not filas or not sum(f["total1"] for f in filas) or not sum(f["total2"] for f in filas):
             parar(f"La pestaña «{ws.title}» no tiene cifras en alguno de los dos periodos.")
         codigos |= {f["cno"] for f in filas}
